@@ -10,9 +10,11 @@ A BepInEx 5 plugin that lets you type in [YARG](https://github.com/YARC-Official
    NUMBERS & SYMBOLS     [STU]   [VWX]  [YZ␣]            [C]
 ```
 
-Strum (or d-pad, or the yellow/blue drum pads) picks a row. A colored fret (Yellow / Blue / Orange, or the yellow cymbal / blue cymbal / kick on drums) opens that cell, and strum + Green picks the character. Red goes back (Red + Green finishes, Red twice cancels) and Select deletes. Hold Select to open the keyboard on a screen with a text field. The full design is in [docs/DESIGN.md](docs/DESIGN.md).
+Strum (or d-pad, or the yellow/blue drum pads) picks a row. A colored fret (Yellow / Blue / Orange, or the yellow cymbal / blue cymbal / kick on drums) opens that cell, and strum + Green picks the character. Red goes back (Red + Green finishes, Red twice cancels) and Select deletes. Click a text field, or hold Select on a screen with one, to open the keyboard. The full design is in [docs/DESIGN.md](docs/DESIGN.md).
 
-**Status: stage K1, built and waiting for its first in-game test.** Hold Select (star power) in the music library to open the keyboard over the search box, and type with the guitar. The song list filters as you type.
+**Status: stage K1, built and waiting for its first in-game test.** Click a text field (such as the music library's search box), or hold Select (star power) on a screen with one, and the keyboard opens over it. Type with the guitar; the song list filters as you type. If you start typing on a computer keyboard instead, the keyboard gets out of the way.
+
+Settings are in `BepInEx/config/dev.yargonscreenkeyboard.cfg` (created on first start): whether focusing a text field opens it, which held button opens it (Select, Start, Yellow, Blue, Orange or None), and how long to hold.
 
 ## Written with AI
 
