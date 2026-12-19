@@ -47,6 +47,11 @@ namespace YargOnscreenKeyboard.Game
             new HookTarget(Keyboard, Nav + "Navigator", "RemoveInputInterceptor", MemberKind.Method),
             new HookTarget(Keyboard, Nav + "NavigationContext", "Action", MemberKind.Field),
             new HookTarget(Keyboard, Nav + "NavigationContext", "Player", MemberKind.Field),
+            // Not opening (and closing) while YARG ignores menu input, e.g. under its folder picker: the keyboard
+            // couldn't hear any button then, and the player would be stuck.
+            new HookTarget(Keyboard, Nav + "Navigator", "_inputBlockState", MemberKind.Field),
+            new HookTarget(Keyboard, Nav + "Navigator", "DisableMenuInputs", MemberKind.Property),
+            new HookTarget(Keyboard, Nav + "NavigationInputBlockState", "IsBlocked", MemberKind.Property),
             // Finding the music library's search box when it isn't focused.
             new HookTarget(Keyboard, "YARG.Menu.MusicLibrary.SongSearchingField", "_searchField", MemberKind.Field),
         };

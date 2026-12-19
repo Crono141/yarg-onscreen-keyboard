@@ -34,6 +34,38 @@ namespace YargOnscreenKeyboard.Game
         private static PressHandler _pressHandler;
 
         private static AccessTools.FieldRef<SongSearchingField, TMP_InputField> _searchField;
+        private static AccessTools.FieldRef<Navigator, NavigationInputBlockState> _blockState;
+        private static Type _fileBrowserType;
+        private static bool _fileBrowserLooked;
+
+        /// <summary>
+        /// Whether YARG is ignoring all menu input right now: something holds an input blocker (YARG's folder picker
+        /// does, for as long as it's open) or menu input is switched off. The keyboard's interceptor gets nothing then,
+        /// so the keyboard must not be open. True when the navigator doesn't exist yet.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static bool MenuInputBlocked()
+        {
+            var navigator = Navigator.Instance;
+            if (navigator == null) return true;
+            if (navigator.DisableMenuInputs) return true;
+            _blockState ??= AccessTools.FieldRefAccess<Navigator, NavigationInputBlockState>("_inputBlockState");
+            return _blockState(navigator).IsBlocked;
+        }
+
+        /// <summary>
+        /// Whether a text field belongs to YARG's folder and file picker (SimpleFileBrowser). Those are for a mouse and a
+        /// real keyboard, and YARG ignores menu input while the picker is open.
+        /// </summary>
+        public static bool InFilePicker(Component field)
+        {
+            if (!_fileBrowserLooked)
+            {
+                _fileBrowserLooked = true;
+                _fileBrowserType = Type.GetType("SimpleFileBrowser.FileBrowser, SimpleFileBrowser.Runtime", false);
+            }
+            return _fileBrowserType != null && field != null && field.GetComponentInParent(_fileBrowserType, true) != null;
+        }
 
         /// <summary>
         /// The game's and YARG.Core's assemblies, loaded now. The CLR loads an assembly only when first used, so on the

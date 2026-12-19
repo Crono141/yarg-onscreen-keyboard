@@ -100,6 +100,7 @@ namespace YargOnscreenKeyboard
                 if (_model != null)
                 {
                     if (_field == null || !_field.isActiveAndEnabled) Close("the text field went away");
+                    else if (YargBridge.MenuInputBlocked()) Close("YARG stopped taking menu input (a dialog or the folder picker opened)");
                     else if (_field.isFocused) Unfocus(_field); // clicked again: YARG would block menu input
                     else if (_pending != null && Time.unscaledTime - _pending.At >= CapitalHoldSeconds.Value)
                         ResolvePending(shifted: true); // still held: a capital, typed now so the player sees it
@@ -113,6 +114,9 @@ namespace YargOnscreenKeyboard
 
                 if (OpenOnFocus.Value && focused != null && focused != _leftToComputerKeyboard)
                 {
+                    // Nothing could drive the keyboard while YARG ignores menu input; leave the field to the mouse
+                    // and the computer keyboard.
+                    if (YargBridge.MenuInputBlocked()) return;
                     if (Time.unscaledTime - _lastComputerKeyboardAt < ComputerKeyboardGraceSeconds)
                     {
                         _leftToComputerKeyboard = focused;
@@ -127,7 +131,8 @@ namespace YargOnscreenKeyboard
                 {
                     _openedThisHold = true;
                     var field = FindTargetField(out string why);
-                    if (field != null) TryOpen(field, $"{OpenHoldButton.Value} held");
+                    if (field != null && YargBridge.MenuInputBlocked()) Log.LogInfo($"Held {OpenHoldButton.Value}, but YARG isn't taking menu input right now.");
+                    else if (field != null) TryOpen(field, $"{OpenHoldButton.Value} held");
                     else Log.LogInfo($"Held {OpenHoldButton.Value}, but {why}.");
                 }
             }
@@ -500,9 +505,12 @@ namespace YargOnscreenKeyboard
             return null;
         }
 
-        /// <summary>Text fields that take free text. Number fields are left alone: typing into them skips their checks.</summary>
+        /// <summary>
+        /// Text fields that take free text. Number fields are left alone: typing into them skips their checks. So are
+        /// the folder picker's fields: YARG ignores menu input while the picker is open.
+        /// </summary>
         private static bool IsTypeable(TMP_InputField field) =>
-            field != null && field.isActiveAndEnabled && field.interactable && !field.readOnly &&
+            field != null && field.isActiveAndEnabled && field.interactable && !field.readOnly && !YargBridge.InFilePicker(field) &&
             field.contentType is TMP_InputField.ContentType.Standard or TMP_InputField.ContentType.Autocorrected
                 or TMP_InputField.ContentType.Alphanumeric or TMP_InputField.ContentType.Name;
     }
