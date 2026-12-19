@@ -46,4 +46,7 @@ namespace YargOnscreenKeyboard.Model
     }
 
     public enum RootItem { Letters, Done, Symbols }
+
+    /// <summary>The bottom row, in every view, lined up with the Yellow / Blue / Orange columns.</summary>
+    public enum BottomKey { Space, Delete, Shift }
 }

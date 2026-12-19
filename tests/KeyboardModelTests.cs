@@ -106,8 +106,8 @@ namespace YargOnscreenKeyboard.Tests
             Assert.Equal(KeyboardResult.Changed, model.Apply(Up));
             Assert.Equal(KeyboardResult.None, model.Apply(Up));
             Assert.Equal(0, model.Row);
-            Press(model, Down, Down, Down, Down);
-            Assert.Equal(2, model.Row);
+            Press(model, Down, Down, Down, Down, Down);
+            Assert.Equal(KeyboardModel.BottomRow, model.Row);
         }
 
         [Fact]
@@ -225,12 +225,12 @@ namespace YargOnscreenKeyboard.Tests
         }
 
         [Fact]
-        public void Every_grid_cell_has_one_to_three_characters_and_letters_cover_the_alphabet()
+        public void Every_grid_cell_has_three_characters_and_letters_cover_the_alphabet()
         {
             foreach (var grid in new[] { KeyboardLayout.Letters, KeyboardLayout.Symbols })
                 for (int r = 0; r < 3; r++)
                     for (int c = 0; c < 3; c++)
-                        Assert.InRange(grid.Cell(r, c).Length, 1, 3);
+                        Assert.Equal(3, grid.Cell(r, c).Length); // groups are three rows, so the bottom row is always row 3
 
             var letters = string.Concat(Enumerable.Range(0, 9).Select(i => KeyboardLayout.Letters.Cell(i / 3, i % 3)));
             Assert.Equal("abcdefghijklmnopqrstuvwxyz ", letters);
