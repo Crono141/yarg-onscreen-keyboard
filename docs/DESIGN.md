@@ -21,7 +21,7 @@ It listens only to YARG's **menu actions**, never to raw devices. YARG already t
 
 These are YARG's default menu bindings, the same in v0.15.0 (`Assets/Script/Input/Bindings/Defaults/BindingCollection.*.cs`) and nightly (`Assets/Script/Input/Bindings/Reusable/Defaults/ReusableBindingSetDefaults.*.cs`). **MIDI drum kits have no default menu bindings**: the player binds them in YARG's profile settings. The handler gets the player with each action (`NavigationContext.Player`), so the keyboard can also tell which instrument pressed it if a layout ever needs to differ per instrument.
 
-The useful bit for drums: on a pro kit, **yellow cymbal, blue cymbal and kick already send Yellow, Blue and Orange**, the same three column colors as the guitar frets. So no left/right is needed: the pads move up and down, the cymbals and kick pick the column. On a MIDI kit, bind two cymbals and the kick to menu Yellow, Blue and Orange (and two pads to Up and Down) and it works the same way.
+Drums must work **without cymbals** (Crono141, 2026-12-19): a plain kit has four pads and a kick, and with YARG's default bindings that's Red (back), Up (yellow pad), Down (blue pad), Green (accept) and Orange (kick). So the kick is the only spare input, and it moves between columns (see [Input styles](#input-styles)). On a pro kit the yellow and blue cymbals still send Yellow and Blue, which open those columns directly as a shortcut.
 
 ## Layout
 
@@ -62,7 +62,17 @@ The same in every view:
 
 **After a character is picked, the keyboard goes back to the grid, not the root**, so the next letter takes two steps: row + color, then row + Green. That's 2 to 4 inputs per character. For example, `M` is: Blue (middle row is already highlighted, opens `MNO`), then strum up and Green (or just Yellow with the shortcut).
 
-Devices with only `Up`, `Down`, `Green` and `Red` (a drum kit without cymbals and no face buttons bound) can still type: `Green` opens the highlighted cell in the middle column, and the kick (`Orange`) opens the right column. **Decide** whether that's enough, or whether those kits get a flat list mode (all nine groups in one column).
+## Input styles
+
+Decided by Crono141 on 2026-12-19, so that one keyboard UI works on every instrument. **Which button sends which menu action is always the player's own YARG menu bindings**; the style only decides what those actions mean, because the bindings can't say it: a strum and a d-pad both send Up, but a strum is a tap and a d-pad is held; the kick and the orange fret both send Orange.
+
+| Style | Who (with `[Input] Style = Auto`) | Up / Down | Left / Right | Orange | Yellow / Blue |
+|---|---|---|---|---|---|
+| **Strum** | a guitar (PlasticBand guitar device), and the computer keyboard | step the row highlight | step the column (if the guitar has a d-pad) | open the right column | open the left / middle column |
+| **Drums** | any profile whose instrument is drums (four-lane, five-lane, elite), plastic or MIDI | step the row (yellow / blue pads) | step the column (kit d-pad) | **kick: move the column highlight right, wrapping around** | cymbals, if present: open the left / middle column |
+| **Pointer** | everything else: gamepads, keys, MIDI-pro adapters | **the held d-pad or stick points at a cell**: up+left is top-left, neutral is the middle; release snaps back to the middle | (part of the pointing) | open the right column | open the left / middle column |
+
+Green opens or types, Red goes back, Select deletes, in every style. `[Input] Style` in the config forces one style for everyone if Auto guesses wrong. A drums player with only pads and kick types `Go` like this: yellow pad, Green (letters); yellow pad, kick, Green (GHI); yellow pad, Green (G); Green (MNO); blue pad, Green (o); Red, Green (done). The tests cover both drums and pointing.
 
 **Case.** Rhythmverse search ignores case, so search needs no Shift. For names: capitalize the first letter and the letter after each space. **Decide:** add a Shift toggle (e.g. `Orange` at the root, where the colors are otherwise unused).
 
@@ -87,5 +97,5 @@ Each stage ends with something Crono141 can check. Don't start a stage before th
 
 - **K0: logic and tests (passed 2026-12-19 on nightly b4509).** `KeyboardModel`, the layouts, unit tests (including typing "Iron Maiden" input by input). The plugin builds against nightly b4507 and stable v0.15.0 and logs that it loaded. *Check:* the BepInEx log shows `YARG On-Screen Keyboard 0.0.1 loaded.`
 - **K1: typing with a guitar (passed 2026-12-19 on nightly, version 0.2.0: opened by clicking the search box, typed with the guitar).** How it works: holding Select for 0.5 s (from a guitar, drums or gamepad, never the computer keyboard, whose Select is Backspace) opens the keyboard over the focused text field, else the music library's search box, else the screen's only text field. While open, a `Navigator` input interceptor takes every menu press (strum repeats included); the field is unfocused first because YARG ignores menu input while a text field has focus. Every change is written into the field, which raises its change event, so the music library filters as you type. The overlay is its own canvas built in code. Originally planned: watch for a focused `TMP_InputField`; open the overlay over it (own canvas, YARG's font); feed menu actions through `Navigator.PushTextInputScheme`; write the text into the field and submit it on Done; restore it on cancel. Add the plugin's hook targets and startup check (the browser's `HookTargets` pattern). *Check:* in nightly, open the music library's search and type a word with only the guitar.
-- **K2: drums, gamepad and polish.** Test on a pro kit and a MIDI kit, Crono141's open decisions, a config file (case mode, when to open), sounds and help-bar labels. *Check:* type a search on Crono141's drum kit.
+- **K2: drums, gamepad and polish.** Built so far (version 0.3.0): the three input styles above, chosen per player, with a config override, and hints for each. Still to do: Crono141's open decisions (symbols grid, Shift), sounds, help-bar labels. *Check:* type a search with a gamepad (Linux), and with the drum kit (Crono141's Windows install, which needs BepInEx for Windows; see the README).
 - **K3: release.** GitHub release with the DLL, install notes, and Crono141's own post on YARG's Discord.

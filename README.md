@@ -10,11 +10,11 @@ A BepInEx 5 plugin that lets you type in [YARG](https://github.com/YARC-Official
    NUMBERS & SYMBOLS     [STU]   [VWX]  [YZ␣]            [C]
 ```
 
-Strum (or d-pad, or the yellow/blue drum pads) picks a row. A colored fret (Yellow / Blue / Orange, or the yellow cymbal / blue cymbal / kick on drums) opens that cell, and strum + Green picks the character. Red goes back (Red + Green finishes, Red twice cancels) and Select deletes. Click a text field, or hold Select on a screen with one, to open the keyboard. The full design is in [docs/DESIGN.md](docs/DESIGN.md).
+On a **guitar**, strum picks a row and a colored fret (Yellow / Blue / Orange) opens that cell; strum + Green picks the character. On **drums**, the yellow and blue pads pick a row and the kick moves between columns; no cymbals needed. With a **gamepad or d-pad**, point at a cell by holding the direction (center = middle). Your own YARG menu bindings decide which button does what. Red goes back (Red + Green finishes, Red twice cancels) and Select deletes. Click a text field, or hold Select on a screen with one, to open the keyboard. The full design is in [docs/DESIGN.md](docs/DESIGN.md).
 
 **Status: stage K1, passed on nightly (2026-12-19).** Click a text field (such as the music library's search box), or hold Select (star power) on a screen with one, and the keyboard opens over it. Type with the guitar; the song list filters as you type. If you start typing on a computer keyboard instead, the keyboard gets out of the way.
 
-Settings are in `BepInEx/config/dev.yargonscreenkeyboard.cfg` (created on first start): whether focusing a text field opens it, which held button opens it (Select, Start, Yellow, Blue, Orange or None), and how long to hold.
+Settings are in `BepInEx/config/dev.yargonscreenkeyboard.cfg` (created on first start): whether focusing a text field opens it, which held button opens it (Select, Start, Yellow, Blue, Orange or None), how long to hold, and the input style (Auto picks guitar, drums or pointer per player).
 
 ## Written with AI
 
@@ -23,7 +23,8 @@ This plugin was written with Claude (Anthropic's AI) for Crono141's own use, and
 ## Install
 
 1. Install BepInEx 5.4.23.6 (Mono build) into your YARG folder ([BepInEx releases](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)). On Linux, set `executable_name="YARG.x86_64"` in `run_bepinex.sh` and start YARG through that script, since the YARC Launcher's Play button starts YARG without BepInEx.
-2. Put `YargOnscreenKeyboard.dll` in `<YARG folder>/BepInEx/plugins/YargOnscreenKeyboard/`.
+   On Windows, extract `BepInEx_win_x64_5.4.23.6.zip` next to `YARG.exe` instead; the launcher's Play button then works with BepInEx.
+2. Put `YargOnscreenKeyboard.dll` in `<YARG folder>/BepInEx/plugins/YargOnscreenKeyboard/`. The same DLL works on Linux and Windows.
 3. The YARC Launcher removes BepInEx and all plugins whenever it updates YARG, so repeat both steps after an update.
 
 **Needs a recent nightly YARG** (late 2026 on): the keyboard takes button presses through YARG's input interceptors, which stable v0.15.0 doesn't have. On stable the plugin loads, logs why, and stays off.
