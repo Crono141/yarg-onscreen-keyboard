@@ -37,10 +37,11 @@ namespace YargOnscreenKeyboard.Model
     /// State and rules of the on-screen keyboard: three views (root, 3x3 grid, group of three characters), each three
     /// rows tall to match the strum bar. Design: docs/DESIGN.md.
     ///
-    /// Rules that apply everywhere: Up/Down move the row highlight and never wrap; Start finishes; Select deletes the
-    /// last character; Red goes back one view, and at the root cancels. A view entered going forward opens with the
-    /// middle row (and middle column) highlighted, so any row is at most one strum away. Going back restores where
-    /// the cursor was.
+    /// Rules that apply everywhere: Up/Down move the row highlight and never wrap; Select deletes the last character;
+    /// Red goes back one view, and at the root cancels. Every view opens with the middle row (and middle column)
+    /// highlighted, so any row is at most one strum away. Going back from a group restores the grid cursor; going back
+    /// from the grid lands on Done (the root's middle row), so Red + Green finishes and Red twice cancels. Start also
+    /// finishes, but on nightly YARG's overshell takes the Start button, so nothing may rely on it.
     /// </summary>
     public sealed class KeyboardModel
     {
@@ -52,7 +53,6 @@ namespace YargOnscreenKeyboard.Model
         private readonly int _maxLength;
         private readonly CaseMode _caseMode;
 
-        private int _rootRow = Middle;
         private int _gridRow = Middle, _gridColumn = Middle;
 
         public KeyboardModel(string initialText = "", int maxLength = 0, CaseMode caseMode = CaseMode.Words)
@@ -135,10 +135,9 @@ namespace YargOnscreenKeyboard.Model
                 case KeyInput.Blue: return OpenGroup(1);
                 case KeyInput.Orange: return OpenGroup(2);
                 case KeyInput.Red:
-                    _gridRow = Row;
                     Grid = null;
                     View = KeyboardView.Root;
-                    Row = _rootRow;
+                    Row = Middle;
                     return KeyboardResult.Changed;
                 default:
                     return KeyboardResult.None;
@@ -164,7 +163,6 @@ namespace YargOnscreenKeyboard.Model
 
         private KeyboardResult OpenGrid(KeyboardGrid grid)
         {
-            _rootRow = Row;
             Grid = grid;
             View = KeyboardView.Grid;
             Row = _gridRow = Middle;

@@ -130,7 +130,7 @@ namespace YargOnscreenKeyboard.Tests
         }
 
         [Fact]
-        public void Red_goes_back_one_view_and_restores_the_cursor()
+        public void Red_goes_back_one_view_and_lands_on_done_at_the_root()
         {
             var model = new KeyboardModel();
             Press(model, Up, Green, Down, Yellow); // group STU
@@ -141,7 +141,26 @@ namespace YargOnscreenKeyboard.Tests
 
             Assert.Equal(KeyboardResult.Changed, model.Apply(Red));
             Assert.Equal(KeyboardView.Root, model.View);
-            Assert.Equal(RootItem.Letters, KeyboardLayout.Root[model.Row]);
+            Assert.Equal(RootItem.Done, KeyboardLayout.Root[model.Row]);
+        }
+
+        [Fact]
+        public void Red_then_green_finishes_from_the_grid()
+        {
+            // Start is taken by YARG's overshell on nightly, so this is the main way to finish.
+            var model = new KeyboardModel(caseMode: CaseMode.Lower);
+            Press(model, Up, Green, Blue, Blue);
+            Assert.Equal(KeyboardResult.Done, Press(model, Red, Green));
+            Assert.Equal("n", model.Text);
+        }
+
+        [Fact]
+        public void Red_twice_from_the_grid_cancels()
+        {
+            var model = new KeyboardModel("old");
+            Press(model, Up, Green, Blue, Blue);
+            Assert.Equal(KeyboardResult.Cancelled, Press(model, Red, Red));
+            Assert.Equal("old", model.Text);
         }
 
         [Fact]
