@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
+using YARG.Core;
 using YARG.Core.Input;
 using YARG.Input;
 using YARG.Menu.MusicLibrary;
@@ -22,11 +23,11 @@ namespace YargOnscreenKeyboard.Game
     /// </summary>
     internal static class YargBridge
     {
-        /// <summary>A menu button went down or up. <paramref name="fromPlayer"/> is false for the computer keyboard.</summary>
-        public delegate void MenuButtonHandler(KeyInput? input, bool pressed, bool fromPlayer);
+        /// <summary>A menu button went down or up. <paramref name="style"/> is null for the computer keyboard.</summary>
+        public delegate void MenuButtonHandler(KeyInput? input, bool pressed, InputStyle? style);
 
-        /// <summary>Returns true to consume the press.</summary>
-        public delegate bool PressHandler(KeyInput? input);
+        /// <summary>Returns true to consume the press. <paramref name="style"/> is null for the computer keyboard.</summary>
+        public delegate bool PressHandler(KeyInput? input, InputStyle? style);
 
         private static MenuButtonHandler _buttonHandler;
         private static Func<NavigationContext, bool> _interceptor;
@@ -58,7 +59,45 @@ namespace YargOnscreenKeyboard.Game
 
         private static void OnMenuInput(YargPlayer player, ref GameInput input)
         {
-            _buttonHandler?.Invoke(ToKeyInput((MenuAction) input.Action), input.Button, player != null);
+            var action = (MenuAction) input.Action;
+            // Navigator swaps directions for lefty-flip profiles before menus see them; this raw event doesn't.
+            if (player?.Profile.LeftyFlip == true)
+            {
+                action = action switch
+                {
+                    MenuAction.Up => MenuAction.Down,
+                    MenuAction.Down => MenuAction.Up,
+                    MenuAction.Left => MenuAction.Right,
+                    MenuAction.Right => MenuAction.Left,
+                    _ => action,
+                };
+            }
+            _buttonHandler?.Invoke(ToKeyInput(action), input.Button, player != null ? StyleOf(player) : null);
+        }
+
+        /// <summary>
+        /// How this player's directions and Orange behave on the keyboard. Which button sends which menu action comes
+        /// from the player's own menu bindings; this only decides what the actions mean:
+        /// a drums profile (by its instrument setting) uses the kick to move between columns; a guitar steps with the
+        /// strum bar; anything else (gamepads, keys, MIDI-pro adapters) points with a held d-pad or stick.
+        /// </summary>
+        private static InputStyle StyleOf(YargPlayer player)
+        {
+            if (player.Profile.GameMode is GameMode.FourLaneDrums or GameMode.FiveLaneDrums or GameMode.EliteDrums)
+                return InputStyle.Drums;
+
+            var controllers = player.DeviceInfo?.Controllers;
+            if (controllers != null)
+            {
+                foreach (var device in controllers)
+                {
+                    // PlasticBand's guitar classes, by name, so the plugin doesn't depend on PlasticBand's assembly.
+                    for (var type = device?.GetType(); type != null; type = type.BaseType)
+                        if (type.FullName is "PlasticBand.Devices.FiveFretGuitar" or "PlasticBand.Devices.SixFretGuitar")
+                            return InputStyle.Strum;
+                }
+            }
+            return InputStyle.Pointer;
         }
 
         /// <summary>
@@ -70,7 +109,8 @@ namespace YargOnscreenKeyboard.Game
         {
             if (Navigator.Instance == null) return false;
             _pressHandler = handler;
-            _interceptor ??= ctx => _pressHandler != null && _pressHandler(ToKeyInput(ctx.Action));
+            _interceptor ??= ctx => _pressHandler != null &&
+                                    _pressHandler(ToKeyInput(ctx.Action), ctx.Player != null ? StyleOf(ctx.Player) : null);
             Navigator.Instance.AddInputInterceptor(_interceptor);
             return true;
         }

@@ -1,5 +1,6 @@
 using BepInEx;
 using UnityEngine;
+using YargOnscreenKeyboard.Game;
 
 namespace YargOnscreenKeyboard
 {
@@ -23,6 +24,12 @@ namespace YargOnscreenKeyboard
                 "library, so Select is the best choice where it works.");
             KeyboardController.OpenHoldSeconds = Config.Bind("Open", "HoldSeconds", 0.5f,
                 "How long the hold button must be held.");
+            KeyboardController.StyleSetting = Config.Bind("Input", "Style", InputStyleSetting.Auto,
+                "How menu actions drive the keyboard. Auto picks per player: a drums profile steps rows with the " +
+                "yellow/blue pads and moves between columns with the kick; a guitar steps with the strum bar and opens " +
+                "columns with the yellow/blue/orange frets; anything else (gamepad, keys, MIDI-pro adapter) points at a " +
+                "cell with the held d-pad or stick, back to the middle when released. Strum, Drums or Pointer force " +
+                "one style for everyone. The computer keyboard always steps with the arrow keys.");
 
             var host = new GameObject("YargOnscreenKeyboard");
             DontDestroyOnLoad(host);

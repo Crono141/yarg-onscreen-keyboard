@@ -35,6 +35,7 @@ namespace YargOnscreenKeyboard
         internal static ConfigEntry<bool> OpenOnFocus;
         internal static ConfigEntry<HoldButton> OpenHoldButton;
         internal static ConfigEntry<float> OpenHoldSeconds;
+        internal static ConfigEntry<InputStyleSetting> StyleSetting;
 
         private bool _checked, _enabled;
 
@@ -54,6 +55,12 @@ namespace YargOnscreenKeyboard
         private string _original;
         private KeyboardOverlay _overlay;
         private Keyboard _textInputSource;
+
+        /// <summary>The style of whoever pressed last; the overlay's hints follow it.</summary>
+        private InputStyle _style = InputStyle.Strum;
+
+        /// <summary>Directions held on a pointing device (Pointer style), from press and release events.</summary>
+        private bool _up, _down, _left, _right;
 
         private void Update()
         {
@@ -142,13 +149,49 @@ namespace YargOnscreenKeyboard
             return true;
         }
 
-        /// <summary>Raw menu input, presses and releases, from every device.</summary>
-        private void OnMenuButton(KeyInput? input, bool pressed, bool fromPlayer)
+        private static InputStyle? Effective(InputStyle? detected)
         {
-            if (!fromPlayer)
+            if (detected == null) return null; // the computer keyboard steps like a guitar, whatever the setting
+            return StyleSetting.Value switch
+            {
+                InputStyleSetting.Strum => InputStyle.Strum,
+                InputStyleSetting.Drums => InputStyle.Drums,
+                InputStyleSetting.Pointer => InputStyle.Pointer,
+                _ => detected,
+            };
+        }
+
+        /// <summary>Raw menu input, presses and releases, from every device. Runs inside YARG's input processing, so it never throws.</summary>
+        private void OnMenuButton(KeyInput? input, bool pressed, InputStyle? detected)
+        {
+            if (!_enabled) return;
+            try
+            {
+                HandleMenuButton(input, pressed, detected);
+            }
+            catch (Exception e)
+            {
+                Disable(e);
+            }
+        }
+
+        private void HandleMenuButton(KeyInput? input, bool pressed, InputStyle? detected)
+        {
+            var style = Effective(detected);
+            if (style == null)
             {
                 // The computer keyboard (YARG's default menu keys). Its Select is Backspace: never treat it as a hold.
                 if (pressed) _lastComputerKeyboardAt = Time.unscaledTime;
+                return;
+            }
+
+            if (style == InputStyle.Pointer && TrackDirection(input, pressed))
+            {
+                if (_model != null)
+                {
+                    _style = InputStyle.Pointer;
+                    Point();
+                }
                 return;
             }
 
@@ -199,19 +242,51 @@ namespace YargOnscreenKeyboard
             if (_textInputSource != null) _textInputSource.onTextInput += OnComputerKeyboardText;
 
             _overlay ??= new KeyboardOverlay();
-            _overlay.Show(_model);
+            _overlay.Show(_model, _style);
+            if (_style == InputStyle.Pointer) Point();
             Log.LogInfo($"Keyboard opened for \"{field.name}\" ({how}).");
         }
 
+        /// <returns>True if it was a direction (now tracked).</returns>
+        private bool TrackDirection(KeyInput? input, bool pressed)
+        {
+            switch (input)
+            {
+                case KeyInput.Up: _up = pressed; return true;
+                case KeyInput.Down: _down = pressed; return true;
+                case KeyInput.Left: _left = pressed; return true;
+                case KeyInput.Right: _right = pressed; return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>Pointer style: the highlight follows the held direction; neutral is the middle cell.</summary>
+        private void Point()
+        {
+            int vertical = (_down ? 1 : 0) - (_up ? 1 : 0);
+            int horizontal = (_right ? 1 : 0) - (_left ? 1 : 0);
+            _model.Point(vertical, horizontal);
+            _overlay.Render(_model, _style);
+        }
+
         /// <summary>Every menu press while the keyboard is open. Returns true to keep YARG's menus from seeing it.</summary>
-        private bool OnPress(KeyInput? input)
+        private bool OnPress(KeyInput? input, InputStyle? detected)
         {
             if (_model == null) return false;
             if (input == null) return true; // e.g. Search: swallowed so the menu underneath stays put
 
+            var style = Effective(detected) ?? InputStyle.Strum;
+            _style = style;
+
+            // Pointer style: directions come from the raw press/release events (see OnMenuButton), not single presses.
+            if (style == InputStyle.Pointer && input is KeyInput.Up or KeyInput.Down or KeyInput.Left or KeyInput.Right)
+                return true;
+
+            var key = style == InputStyle.Drums && input == KeyInput.Orange ? KeyInput.CycleColumn : input.Value;
+
             try
             {
-                switch (_model.Apply(input.Value))
+                switch (_model.Apply(key))
                 {
                     case KeyboardResult.Done:
                         WriteText();
@@ -224,7 +299,9 @@ namespace YargOnscreenKeyboard
                         break;
                     default:
                         WriteText();
-                        _overlay.Render(_model);
+                        // After a view change the cursor is back in the middle; a still-held direction points again.
+                        if (style == InputStyle.Pointer) Point();
+                        else _overlay.Render(_model, _style);
                         break;
                 }
             }

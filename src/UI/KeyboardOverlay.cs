@@ -2,6 +2,7 @@ using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using YargOnscreenKeyboard.Game;
 using YargOnscreenKeyboard.Model;
 
 namespace YargOnscreenKeyboard.UI
@@ -102,16 +103,16 @@ namespace YargOnscreenKeyboard.UI
             _root.SetActive(false);
         }
 
-        public void Show(KeyboardModel model)
+        public void Show(KeyboardModel model, InputStyle style)
         {
             if (_font == null) UseYargFont();
             _root.SetActive(true);
-            Render(model);
+            Render(model, style);
         }
 
         public void Hide() => _root.SetActive(false);
 
-        public void Render(KeyboardModel model)
+        public void Render(KeyboardModel model, InputStyle style)
         {
             _text.text = model.Text + "_";
             _header.SetActive(model.View == KeyboardView.Grid);
@@ -139,12 +140,35 @@ namespace YargOnscreenKeyboard.UI
                 }
             }
 
-            _hint.text = model.View switch
+            _hint.text = Hint(model.View, style);
+        }
+
+        private static string Hint(KeyboardView view, InputStyle style)
+        {
+            switch (style)
             {
-                KeyboardView.Root => "Strum: move     Green: choose     Red: cancel     Select: delete",
-                KeyboardView.Grid => "Strum: row     Yellow / Blue / Orange: open     Red, then Green: done     Select: delete",
-                _ => "Strum + Green, or Yellow / Blue / Orange: type     Red: back     Select: delete",
-            };
+                case InputStyle.Drums:
+                    return view switch
+                    {
+                        KeyboardView.Root => "Yellow / Blue pad: move     Green: choose     Red: cancel",
+                        KeyboardView.Grid => "Yellow / Blue pad: row     Kick: column     Green: open     Red, then Green: done",
+                        _ => "Yellow / Blue pad: move     Green: type     Red: back",
+                    };
+                case InputStyle.Pointer:
+                    return view switch
+                    {
+                        KeyboardView.Root => "D-pad up / down: point     Green (A): choose     Red (B): cancel",
+                        KeyboardView.Grid => "Hold the d-pad toward a cell (center = middle)     Green (A): open     Red (B), then Green (A): done",
+                        _ => "D-pad up / down: point     Green (A): type     Red (B): back",
+                    };
+                default:
+                    return view switch
+                    {
+                        KeyboardView.Root => "Strum: move     Green: choose     Red: cancel     Select: delete",
+                        KeyboardView.Grid => "Strum: row     Yellow / Blue / Orange: open     Red, then Green: done     Select: delete",
+                        _ => "Strum + Green, or Yellow / Blue / Orange: type     Red: back     Select: delete",
+                    };
+            }
         }
 
         private static string CellText(KeyboardModel model, int row, int column)
