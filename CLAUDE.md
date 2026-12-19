@@ -1,0 +1,25 @@
+# YARG On-Screen Keyboard
+
+BepInEx 5 plugin (`netstandard2.1`) that opens an on-screen keyboard over any focused text field in YARG, driven by guitar, drums or gamepad through YARG's menu actions. **Nightly YARG is the main target**; keep stable building from the same DLL while that's cheap. Design and stages: `docs/DESIGN.md`. Sister project: Crono141/yarg-rhythmverse-browser (same author; its `docs/HOOKS.md` documents YARG's menus, navigation and text input in depth).
+
+## Build and test
+
+```bash
+dotnet build src -c Release   # needs local.props (copy local.props.example)
+dotnet test tests             # the Unity-free typing logic
+```
+
+- The build compiles against an installed YARG's `YARG_Data/Managed`, never YARG's source. Never commit those DLLs; every reference is `Private="false"`. `BepInExCoreDir` builds without `nuget.bepinex.dev`.
+- There's no YARG in CI or the cloud sandbox: in-game behavior is checked by Crono141 at each stage's check.
+
+## Rules
+
+- `src/Model/` has no Unity or YARG references, and every input rule there has a unit test. Behavior changes start with a test.
+- The plugin only listens to YARG's menu actions (`MenuAction`), never raw devices, so the player's own bindings work for every instrument.
+- Never modify YARG's files or install folder, except BepInEx and the plugin's own folder.
+- Every YARG internal used is checked at startup and fails soft: a missing target switches the keyboard off and is logged (the browser's `HookTargets`/`HookChecker` pattern).
+- Touch YARG and Unity objects on the main thread only.
+- A file that starts from another project's code gets a header comment naming the source, and `THIRD_PARTY_NOTICES.md` is updated in the same commit.
+- Crono141 isn't a programmer and this is published as AI-written. Don't present it as a YARG contribution; never open PRs against YARG.
+- Commit at the end of each checklist item. Don't start a stage before Crono141 has passed the previous stage's check.
+- Crono141 runs Linux (CachyOS, Bazzite): test paths and scripts on Linux first; keep Windows working.
