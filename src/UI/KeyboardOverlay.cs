@@ -152,21 +152,21 @@ namespace YargOnscreenKeyboard.UI
                     {
                         KeyboardView.Root => "Yellow / Blue pad: move     Green: choose     Red: cancel",
                         KeyboardView.Grid => "Yellow / Blue pad: row     Kick: column     Green: open     Red, then Green: done",
-                        _ => "Yellow / Blue pad: move     Green: type     Red: back",
+                        _ => "Yellow / Blue pad: move     Green: type     Kick: type a capital     Red: back",
                     };
                 case InputStyle.Pointer:
                     return view switch
                     {
                         KeyboardView.Root => "D-pad up / down: point     Green (A): choose     Red (B): cancel",
                         KeyboardView.Grid => "Hold the d-pad toward a cell (center = middle)     Green (A): open     Red (B), then Green (A): done",
-                        _ => "D-pad up / down: point     Green (A): type     Red (B): back",
+                        _ => "D-pad up / down: point     Green (A): type (hold for a capital)     Red (B): back",
                     };
                 default:
                     return view switch
                     {
                         KeyboardView.Root => "Strum: move     Green: choose     Red: cancel     Select: delete",
                         KeyboardView.Grid => "Strum: row     Yellow / Blue / Orange: open     Red, then Green: done     Select: delete",
-                        _ => "Strum + Green, or Yellow / Blue / Orange: type     Red: back     Select: delete",
+                        _ => "Strum + Green, or Yellow / Blue / Orange: type (hold for a capital)     Red: back     Select: delete",
                     };
             }
         }
@@ -184,8 +184,11 @@ namespace YargOnscreenKeyboard.UI
             }
         }
 
-        /// <summary>Letters are shown in capitals, space by name (YARG's font may not have a visible-space glyph).</summary>
-        private static string Display(char c) => c == ' ' ? "SPACE" : char.ToUpperInvariant(c).ToString();
+        /// <summary>
+        /// Letters are shown lowercase, as a quick press types them (a long press types a capital). Space is shown by
+        /// name, since YARG's font may not have a visible-space glyph.
+        /// </summary>
+        private static string Display(char c) => c == ' ' ? "space" : c.ToString();
 
         /// <summary>Takes the font of a text YARG is showing, so the keyboard looks like part of the game.</summary>
         private void UseYargFont()

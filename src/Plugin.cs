@@ -30,6 +30,11 @@ namespace YargOnscreenKeyboard
                 "columns with the yellow/blue/orange frets; anything else (gamepad, keys, MIDI-pro adapter) points at a " +
                 "cell with the held d-pad or stick, back to the middle when released. Strum, Drums or Pointer force " +
                 "one style for everyone. The computer keyboard always steps with the arrow keys.");
+            KeyboardController.CapitalHoldSeconds = Config.Bind("Typing", "CapitalHoldSeconds", 0.4f,
+                "Hold the button that types a letter at least this long to type it as a capital; a quick press types " +
+                "it lowercase. On drums, where a pad can't be held, the kick types the highlighted letter as a capital.");
+            KeyboardController.AutoCapitalize = Config.Bind("Typing", "AutoCapitalize", false,
+                "Also capitalize the first letter of the text and every letter after a space automatically.");
 
             var host = new GameObject("YargOnscreenKeyboard");
             DontDestroyOnLoad(host);

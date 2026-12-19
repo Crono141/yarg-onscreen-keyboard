@@ -36,6 +36,22 @@ namespace YargOnscreenKeyboard
         internal static ConfigEntry<HoldButton> OpenHoldButton;
         internal static ConfigEntry<float> OpenHoldSeconds;
         internal static ConfigEntry<InputStyleSetting> StyleSetting;
+        internal static ConfigEntry<float> CapitalHoldSeconds;
+        internal static ConfigEntry<bool> AutoCapitalize;
+
+        /// <summary>
+        /// A press that will type a character, waiting to see whether it's short (lowercase) or long (capital). The
+        /// character is fixed when the button goes down: on a gamepad, letting go of the d-pad moves the highlight.
+        /// </summary>
+        private sealed class PendingType
+        {
+            public KeyInput Input;
+            public int Index;
+            public InputStyle Style;
+            public float At;
+        }
+
+        private PendingType _pending;
 
         private bool _checked, _enabled;
 
@@ -77,6 +93,8 @@ namespace YargOnscreenKeyboard
                 {
                     if (_field == null || !_field.isActiveAndEnabled) Close("the text field went away");
                     else if (_field.isFocused) Unfocus(_field); // clicked again: YARG would block menu input
+                    else if (_pending != null && Time.unscaledTime - _pending.At >= CapitalHoldSeconds.Value)
+                        ResolvePending(shifted: true); // still held: a capital, typed now so the player sees it
                     return;
                 }
 
@@ -177,6 +195,9 @@ namespace YargOnscreenKeyboard
 
         private void HandleMenuButton(KeyInput? input, bool pressed, InputStyle? detected)
         {
+            if (!pressed && _pending != null && input == _pending.Input)
+                ResolvePending(shifted: false); // released early: lowercase
+
             var style = Effective(detected);
             if (style == null)
             {
@@ -225,7 +246,8 @@ namespace YargOnscreenKeyboard
         {
             _field = field;
             _original = field.text ?? "";
-            _model = new KeyboardModel(_original, field.characterLimit, CaseMode.Words);
+            _model = new KeyboardModel(_original, field.characterLimit, AutoCapitalize.Value ? CaseMode.Words : CaseMode.Lower);
+            _pending = null;
 
             Unfocus(field);
 
@@ -282,34 +304,75 @@ namespace YargOnscreenKeyboard
             if (style == InputStyle.Pointer && input is KeyInput.Up or KeyInput.Down or KeyInput.Left or KeyInput.Right)
                 return true;
 
-            var key = style == InputStyle.Drums && input == KeyInput.Orange ? KeyInput.CycleColumn : input.Value;
+            if (_pending != null) return true; // a typing press is still down: ignore the rest until it's decided
 
             try
             {
-                switch (_model.Apply(key))
+                if (_model.View == KeyboardView.Group)
                 {
-                    case KeyboardResult.Done:
-                        WriteText();
-                        _field.onEndEdit?.Invoke(_field.text);
-                        Close("done");
-                        break;
-                    case KeyboardResult.Cancelled:
-                        _field.text = _original;
-                        Close("cancelled");
-                        break;
-                    default:
-                        WriteText();
-                        // After a view change the cursor is back in the middle; a still-held direction points again.
-                        if (style == InputStyle.Pointer) Point();
-                        else _overlay.Render(_model, _style);
-                        break;
+                    // Drums can't long-press a pad, so the kick (idle while choosing a letter) types a capital.
+                    if (style == InputStyle.Drums && input == KeyInput.Orange)
+                    {
+                        AfterApply(_model.Type(_model.Row, shifted: true), style);
+                        return true;
+                    }
+
+                    int index = TypingIndex(input.Value);
+                    if (style != InputStyle.Drums && index >= 0)
+                    {
+                        _pending = new PendingType { Input = input.Value, Index = index, Style = style, At = Time.unscaledTime };
+                        return true;
+                    }
                 }
+
+                var key = style == InputStyle.Drums && input == KeyInput.Orange ? KeyInput.CycleColumn : input.Value;
+                AfterApply(_model.Apply(key), style);
             }
             catch (Exception e)
             {
                 Disable(e);
             }
             return true;
+        }
+
+        /// <summary>In a group: which character a button types (Green the highlighted one, the colors by position), else -1.</summary>
+        private int TypingIndex(KeyInput input) => input switch
+        {
+            KeyInput.Green => _model.Row,
+            KeyInput.Yellow => 0,
+            KeyInput.Blue => 1,
+            KeyInput.Orange => 2,
+            _ => -1,
+        };
+
+        private void ResolvePending(bool shifted)
+        {
+            var pending = _pending;
+            _pending = null;
+            if (pending == null || _model == null) return;
+            AfterApply(_model.Type(pending.Index, shifted), pending.Style);
+        }
+
+        private void AfterApply(KeyboardResult result, InputStyle style)
+        {
+            switch (result)
+            {
+                case KeyboardResult.Done:
+                    WriteText();
+                    _field.onEndEdit?.Invoke(_field.text);
+                    Close("done");
+                    break;
+                case KeyboardResult.Cancelled:
+                    _field.text = _original;
+                    Close("cancelled");
+                    break;
+                default:
+                    WriteText();
+                    // After a view change the cursor is back in the middle; a still-held direction points again.
+                    if (style == InputStyle.Pointer) Point();
+                    else _overlay.Render(_model, _style);
+                    break;
+            }
         }
 
         /// <summary>
@@ -376,6 +439,7 @@ namespace YargOnscreenKeyboard
                 _textInputSource = null;
             }
             _overlay?.Hide();
+            _pending = null;
             _model = null;
             _field = null;
             Log.LogInfo($"Keyboard closed ({reason}).");
