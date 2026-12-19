@@ -25,15 +25,15 @@ Drums must work **without cymbals** (Crono141, 2026-12-19): a plain kit has four
 
 ## Layout
 
-Three views, each three rows tall (the strum bar's up / middle / down), **plus a bottom row in every view: `SPACE | DELETE | SHIFT`**, under the Yellow / Blue / Orange columns (Crono141, 2026-12-19: one layout every instrument reaches the same way).
+Three views. The root and the grid are three rows tall (the strum bar's up / middle / down); **a group shows its three characters side by side in one row**, under the Yellow / Blue / Orange columns. **Every view also has a bottom row: `SPACE | DELETE | SHIFT`**, each cell with a stripe of its fret color, so the colored buttons work there too (Crono141, 2026-12-19: one layout every instrument reaches the same way). The root's middle row is **CLEAR** (it empties the field and keeps the keyboard open); finishing is Red at the root, which keeps the text.
 
 ```
- ROOT                    LETTERS GRID                    GROUP
-                         Yellow  Blue   Orange
-   LETTERS               [abc]   [def]  [ghi]            [a]
- > DONE                  [jkl]   [mno]  [pqr]     ->     [b]
-   NUMBERS & SYMBOLS     [stu]   [vwx]  [yz ]            [c]
- [space|delete|shift]    [space] [delete] [shift]        [space|delete|shift]
+ ROOT                    LETTERS GRID                    GROUP (MNO)
+                         Yellow  Blue   Orange           Yellow Blue Orange
+   LETTERS               [abc]   [def]  [ghi]
+ > CLEAR                 [jkl]   [mno]  [pqr]     ->     [m]   [n]   [o]
+   NUMBERS & SYMBOLS     [stu]   [vwx]  [yz ]
+ [space|delete|shift]    [space] [delete] [shift]        [space] [delete] [shift]
 ```
 
 - **Letters:** `ABC DEF GHI / JKL MNO PQR / STU VWX YZ␣`. (The sketch's `FGI` should be `GHI`.) `YZ` has a free third slot, so space goes there.
@@ -54,16 +54,16 @@ The same in every view:
 | Input | Does |
 |---|---|
 | `Up` / `Down` | Move the row highlight. Each view opens with the **middle row** highlighted, so any row is at most one strum away. No wrap-around, so an extra strum is harmless. |
-| `Green` | Activate the highlighted cell: open a view, pick a character, or Done. |
-| `Yellow` / `Blue` / `Orange` | In a grid: open that column's cell in the highlighted row (the sketch's "strum + colored fret"). In a group: pick the first / second / third character directly (optional shortcut; strum + Green also works). |
-| `Left` / `Right` | Optional: move a column highlight (gamepads, guitars with a d-pad). `Green` then opens the highlighted cell. The column highlight starts in the middle. Guitars without a d-pad (like Crono141's GH3 Santroller) never need it. |
-| `Red` | Back one view. From a group back to the grid; **from the grid to the root with DONE highlighted**, so **Red + Green finishes** and **Red twice cancels** (restoring the text as it was). |
+| `Green` | Activate the highlighted cell: open a view, pick a character, CLEAR the field, or a bottom-row action. |
+| `Yellow` / `Blue` / `Orange` | In a grid: open that column's cell in the highlighted row (the sketch's "strum + colored fret"). In a group: type the first / second / third character directly. On the bottom row: space / delete / shift. |
+| `Left` / `Right` | Move the column highlight in the grid, a group or the bottom row (d-pad, stick, a guitar's d-pad). Drums use the kick instead (it moves right, wrapping). `Green` then activates the highlighted cell. Guitars without a d-pad use the colored frets. |
+| `Red` | Back one view: from a group to the grid, from the grid to the root (with the grid's own row highlighted, so Red then Green just re-enters it). **At the root, Red closes the keyboard and keeps the text** (Crono141, 2026-12-19): mashing Red leaves the search filter on, and Red on YARG's filtered list is what clears it. There's no cancel-and-restore any more. |
 | `Select` | Backspace, from any view, at once. That's star power on a guitar, Back/View on a gamepad, the kit's Select button on plastic drums; a MIDI kit can bind any spare pad or the hi-hat pedal to Menu Select. (On a computer keyboard, YARG's default menu binding for Select is already Backspace.) |
 | Hold `Red` | Backspace after 0.5 s, repeating while held. A short Red goes back when it's released. **Not on drums**: there Red acts at once, because pads can't be held and some MIDI kits never report a release; drums delete with DELETE on the bottom row (or Select). |
 | `Down` past the last row | The bottom row: `SPACE | DELETE | SHIFT`. `Green` activates the highlighted cell, `Yellow` / `Blue` / `Orange` activate their cell directly, `Left` / `Right` (or the kick) move along it. The cursor stays there, so deleting three characters is Green, Green, Green. SHIFT is one-shot: the next letter is a capital. |
-| `Start` | Also finishes, if it gets through. On nightly, YARG's overshell takes the Start button (Crono141, b4509), so nothing relies on it. |
+| `Start` | Also closes, keeping the text, if it gets through. On nightly, YARG's overshell takes the Start button (Crono141, b4509), so nothing relies on it. |
 
-**After a character is picked, the keyboard goes back to the grid, not the root**, so the next letter takes two steps: row + color, then row + Green. That's 2 to 4 inputs per character. For example, `M` is: Blue (middle row is already highlighted, opens `MNO`), then strum up and Green (or just Yellow with the shortcut).
+**After a character is picked, the keyboard goes back to the grid, not the root**, so the next letter takes two steps: row + color to open a group, then a color (or Left/Right + Green) to pick the letter. That's 2 to 3 inputs per character. For example, `m` is: Blue (the middle row is already highlighted; opens `mno`), then Yellow.
 
 ## Input styles
 
@@ -74,7 +74,7 @@ Decided by Crono141 on 2026-12-19, so that one keyboard UI works on every instru
 | **Strum** | every profile that isn't drums: guitars, gamepads, keys, MIDI-pro adapters; also the computer keyboard | step the row (strum bar, d-pad, stick) | step the column | open the right column |
 | **Drums** | any profile whose instrument is drums (four-lane, five-lane, elite), plastic or MIDI | step the row (yellow / blue pads) | step the column (kit d-pad, if any) | **kick: move the column highlight right, wrapping around** |
 
-The style comes from the profile's instrument setting (Crono141's suggestion), not from detecting devices. Green opens or types, Red goes back, Select deletes, and the bottom row works the same in both styles. `[Input] Style` in the config forces one style for everyone. A drums player with only pads and kick types `Go` like this: yellow pad, Green (letters); yellow pad, kick, Green (GHI); yellow pad, SHIFT first if a capital is wanted; yellow pad, Green (g); Green (MNO); blue pad, Green (o); Red, Green (done).
+The style comes from the profile's instrument setting (Crono141's suggestion), not from detecting devices. Green opens or types, Red goes back, Select deletes, and the bottom row works the same in both styles. `[Input] Style` in the config forces one style for everyone. A drums player with only pads and kick types `Go` like this: yellow pad, Green (letters); yellow pad, kick, Green (opens ghi, h highlighted); blue pad (bottom row, on delete), kick (shift), Green (shift on); yellow pad (back to the letters, on i), kick (g), Green (G); Green (opens mno), kick (o), Green (o); Red, Red (closed, text kept). A test types it exactly this way.
 
 An earlier build (0.3.0 to 0.5.0) also had a snap-to-center pointer style for gamepads, a kick-types-a-capital rule and a kick-deletes-at-the-root rule for drums; Crono141 replaced all three with the bottom row and plain stepping, because the drum rules strayed too far from the other instruments.
 
@@ -101,5 +101,5 @@ Each stage ends with something Crono141 can check. Don't start a stage before th
 
 - **K0: logic and tests (passed 2026-12-19 on nightly b4509).** `KeyboardModel`, the layouts, unit tests (including typing "Iron Maiden" input by input). The plugin builds against nightly b4507 and stable v0.15.0 and logs that it loaded. *Check:* the BepInEx log shows `YARG On-Screen Keyboard 0.0.1 loaded.`
 - **K1: typing with a guitar (passed 2026-12-19 on nightly, version 0.2.0: opened by clicking the search box, typed with the guitar).** How it works: holding Select for 0.5 s (from a guitar, drums or gamepad, never the computer keyboard, whose Select is Backspace) opens the keyboard over the focused text field, else the music library's search box, else the screen's only text field. While open, a `Navigator` input interceptor takes every menu press (strum repeats included); the field is unfocused first because YARG ignores menu input while a text field has focus. Every change is written into the field, which raises its change event, so the music library filters as you type. The overlay is its own canvas built in code. Originally planned: watch for a focused `TMP_InputField`; open the overlay over it (own canvas, YARG's font); feed menu actions through `Navigator.PushTextInputScheme`; write the text into the field and submit it on Done; restore it on cancel. Add the plugin's hook targets and startup check (the browser's `HookTargets` pattern). *Check:* in nightly, open the music library's search and type a word with only the guitar.
-- **K2: drums, gamepad and polish.** Built so far (version 0.3.0): the three input styles above, chosen per player, with a config override, and hints for each. Also built (0.4.0): capitals by long press, or the kick on drums; **guitar typing with capitals confirmed by Crono141 on nightly, 2026-12-19** ("takes a little getting used to", like any non-QWERTY on-screen keyboard). 0.5.0: hold Red to delete; gamepad pointing confirmed by Crono141. 0.6.0: the bottom row (SPACE / DELETE / SHIFT) in every view, plain stepping for gamepads, and drums differ only in the kick moving between columns. Still to do: the symbols grid decision, sounds, help-bar labels. *Check:* type a search with a gamepad (Linux), and with the drum kit (Crono141's Windows install, which needs BepInEx for Windows; see the README).
+- **K2: drums, gamepad and polish.** Built so far (version 0.3.0): the three input styles above, chosen per player, with a config override, and hints for each. Also built (0.4.0): capitals by long press, or the kick on drums; **guitar typing with capitals confirmed by Crono141 on nightly, 2026-12-19** ("takes a little getting used to", like any non-QWERTY on-screen keyboard). 0.5.0: hold Red to delete; gamepad pointing confirmed by Crono141. 0.6.0: the bottom row (SPACE / DELETE / SHIFT) in every view, plain stepping for gamepads, and drums differ only in the kick moving between columns; bottom row confirmed by Crono141. 0.7.0: fret-color stripes on the bottom row, a group's letters side by side (two rows with the bottom row), Red at the root closes keeping the text, and DONE became CLEAR. Still to do: the symbols grid decision, sounds, help-bar labels. *Check:* type a search with a gamepad (Linux), and with the drum kit (Crono141's Windows install, which needs BepInEx for Windows; see the README).
 - **K3: release.** GitHub release with the DLL, install notes, and Crono141's own post on YARG's Discord.

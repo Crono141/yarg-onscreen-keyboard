@@ -3,15 +3,15 @@
 A BepInEx 5 plugin that lets you type in [YARG](https://github.com/YARC-Official/YARG) with a **guitar, drums or a gamepad**, without a computer keyboard. When a text field gets focus (the music library's search, a rename dialog), a keyboard opens over it:
 
 ```
- ROOT                    LETTERS                         GROUP
-                         Yellow  Blue   Orange
-   LETTERS               [abc]   [def]  [ghi]            [a]
- > DONE                  [jkl]   [mno]  [pqr]     ->     [b]
-   NUMBERS & SYMBOLS     [stu]   [vwx]  [yz ]            [c]
- [space|delete|shift]    [space] [delete] [shift]        [space|delete|shift]
+ ROOT                    LETTERS                         GROUP (MNO)
+                         Yellow  Blue   Orange           Yellow Blue Orange
+   LETTERS               [abc]   [def]  [ghi]
+ > CLEAR                 [jkl]   [mno]  [pqr]     ->     [m]   [n]   [o]
+   NUMBERS & SYMBOLS     [stu]   [vwx]  [yz ]
+ [space|delete|shift]    [space] [delete] [shift]        [space] [delete] [shift]
 ```
 
-Strum, the d-pad or stick (or the yellow and blue pads on drums) moves the highlight; a colored fret or Green opens a cell, then Green picks the character. On drums, which have no left/right, the kick moves between columns. Every screen has a bottom row with **space, delete and shift**. A quick press types a lowercase letter; hold it for a capital (or use shift). Red goes back (Red + Green finishes, Red twice cancels). Your own YARG menu bindings decide which button does what.
+Strum, the d-pad or stick (or the yellow and blue pads on drums) moves the highlight; a colored fret or Green opens a cell, then Green picks the character. On drums, which have no left/right, the kick moves between columns. Every screen has a bottom row with **space, delete and shift**. A quick press types a lowercase letter; hold it for a capital (or use shift). Red goes back, and on the first screen closes the keyboard, keeping what you typed. CLEAR empties the field. Your own YARG menu bindings decide which button does what.
 
 **Status: stage K2 (version 0.6.0).** Guitar and gamepad typing work on nightly; drums are built but not yet tested. Click a text field (such as the music library's search box), or hold Select (star power) on a screen with one, and the keyboard opens over it. The song list filters as you type. If you start typing on a computer keyboard instead, the keyboard gets out of the way.
 
