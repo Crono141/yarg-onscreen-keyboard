@@ -13,7 +13,7 @@
     <RootNamespace>YargOnscreenKeyboard</RootNamespace>
     <LangVersion>10.0</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
 
     <PluginGuid>dev.yargonscreenkeyboard</PluginGuid>
     <PluginName>YARG On-Screen Keyboard</PluginName>
@@ -67,6 +67,8 @@
     <Reference Include="UnityEngine.UIModule" HintPath="$(YargManagedDir)/UnityEngine.UIModule.dll" Private="false" />
     <Reference Include="UnityEngine.UI" HintPath="$(YargManagedDir)/UnityEngine.UI.dll" Private="false" />
     <Reference Include="Unity.TextMeshPro" HintPath="$(YargManagedDir)/Unity.TextMeshPro.dll" Private="false" />
+    <!-- Keyboard.current.onTextInput: a player typing on a computer keyboard gets the text field back. -->
+    <Reference Include="Unity.InputSystem" HintPath="$(YargManagedDir)/Unity.InputSystem.dll" Private="false" />
     <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(YargManagedDir)/UnityEngine.TextRenderingModule.dll" Private="false" />
   </ItemGroup>
 
