@@ -35,6 +35,10 @@ namespace YargOnscreenKeyboard
                 "it lowercase. On drums, where a pad can't be held, the kick types the highlighted letter as a capital.");
             KeyboardController.AutoCapitalize = Config.Bind("Typing", "AutoCapitalize", false,
                 "Also capitalize the first letter of the text and every letter after a space automatically.");
+            KeyboardController.DeleteHoldSeconds = Config.Bind("Typing", "DeleteHoldSeconds", 0.5f,
+                "Hold Red this long to delete the last character, and keep holding to keep deleting. A shorter press of " +
+                "Red goes back, when it's released. Select also deletes, at once. On drums, the kick deletes on the " +
+                "keyboard's first screen.");
 
             var host = new GameObject("YargOnscreenKeyboard");
             DontDestroyOnLoad(host);

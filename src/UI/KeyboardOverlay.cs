@@ -150,23 +150,23 @@ namespace YargOnscreenKeyboard.UI
                 case InputStyle.Drums:
                     return view switch
                     {
-                        KeyboardView.Root => "Yellow / Blue pad: move     Green: choose     Red: cancel",
-                        KeyboardView.Grid => "Yellow / Blue pad: row     Kick: column     Green: open     Red, then Green: done",
+                        KeyboardView.Root => "Yellow / Blue pad: move     Green: choose     Kick: delete     Red: cancel",
+                        KeyboardView.Grid => "Yellow / Blue pad: row     Kick: column     Green: open     Red: back (kick deletes there)",
                         _ => "Yellow / Blue pad: move     Green: type     Kick: type a capital     Red: back",
                     };
                 case InputStyle.Pointer:
                     return view switch
                     {
-                        KeyboardView.Root => "D-pad up / down: point     Green (A): choose     Red (B): cancel",
-                        KeyboardView.Grid => "Hold the d-pad toward a cell (center = middle)     Green (A): open     Red (B), then Green (A): done",
-                        _ => "D-pad up / down: point     Green (A): type (hold for a capital)     Red (B): back",
+                        KeyboardView.Root => "D-pad up / down: point     A: choose     B: cancel     Hold B or Back: delete",
+                        KeyboardView.Grid => "Hold the d-pad toward a cell     A: open     B, then A: done     Hold B or Back: delete",
+                        _ => "D-pad up / down: point     A: type (hold for a capital)     B: back     Hold B: delete",
                     };
                 default:
                     return view switch
                     {
-                        KeyboardView.Root => "Strum: move     Green: choose     Red: cancel     Select: delete",
-                        KeyboardView.Grid => "Strum: row     Yellow / Blue / Orange: open     Red, then Green: done     Select: delete",
-                        _ => "Strum + Green, or Yellow / Blue / Orange: type (hold for a capital)     Red: back     Select: delete",
+                        KeyboardView.Root => "Strum: move     Green: choose     Red: cancel     Hold Red or Select: delete",
+                        KeyboardView.Grid => "Strum: row     Yellow / Blue / Orange: open     Red, then Green: done     Hold Red: delete",
+                        _ => "Strum + Green, or Yellow / Blue / Orange: type (hold for a capital)     Red: back     Hold Red: delete",
                     };
             }
         }

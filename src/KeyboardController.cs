@@ -38,6 +38,18 @@ namespace YargOnscreenKeyboard
         internal static ConfigEntry<InputStyleSetting> StyleSetting;
         internal static ConfigEntry<float> CapitalHoldSeconds;
         internal static ConfigEntry<bool> AutoCapitalize;
+        internal static ConfigEntry<float> DeleteHoldSeconds;
+
+        /// <summary>After the first delete of a held Red, further deletes come this often.</summary>
+        private const float DeleteRepeatSeconds = 0.12f;
+
+        /// <summary>
+        /// Red is down and it isn't yet known whether it's a short press (back / cancel, done on release) or a hold
+        /// (backspace, repeating). Not used on drums, where Red acts at once.
+        /// </summary>
+        private bool _redDown, _redDeleting;
+        private float _redAt, _nextDeleteAt;
+        private InputStyle _redStyle;
 
         /// <summary>
         /// A press that will type a character, waiting to see whether it's short (lowercase) or long (capital). The
@@ -95,6 +107,7 @@ namespace YargOnscreenKeyboard
                     else if (_field.isFocused) Unfocus(_field); // clicked again: YARG would block menu input
                     else if (_pending != null && Time.unscaledTime - _pending.At >= CapitalHoldSeconds.Value)
                         ResolvePending(shifted: true); // still held: a capital, typed now so the player sees it
+                    else if (_redDown) UpdateRedHold();
                     return;
                 }
 
@@ -197,6 +210,8 @@ namespace YargOnscreenKeyboard
         {
             if (!pressed && _pending != null && input == _pending.Input)
                 ResolvePending(shifted: false); // released early: lowercase
+            if (!pressed && _redDown && input == KeyInput.Red)
+                ReleaseRed();
 
             var style = Effective(detected);
             if (style == null)
@@ -248,6 +263,7 @@ namespace YargOnscreenKeyboard
             _original = field.text ?? "";
             _model = new KeyboardModel(_original, field.characterLimit, AutoCapitalize.Value ? CaseMode.Words : CaseMode.Lower);
             _pending = null;
+            _redDown = false;
 
             Unfocus(field);
 
@@ -304,10 +320,28 @@ namespace YargOnscreenKeyboard
             if (style == InputStyle.Pointer && input is KeyInput.Up or KeyInput.Down or KeyInput.Left or KeyInput.Right)
                 return true;
 
-            if (_pending != null) return true; // a typing press is still down: ignore the rest until it's decided
+            if (_pending != null || _redDown) return true; // a press is still down: ignore the rest until it's decided
 
             try
             {
+                // Drums act on Red at once: a pad can't be held, and some MIDI kits never report a release, which
+                // would turn every Red into a runaway delete.
+                if (input == KeyInput.Red && style != InputStyle.Drums)
+                {
+                    _redDown = true;
+                    _redDeleting = false;
+                    _redAt = Time.unscaledTime;
+                    _redStyle = style;
+                    return true;
+                }
+
+                // Drums: the kick has no other job at the root, so there it deletes (pads can't be held for Red).
+                if (style == InputStyle.Drums && input == KeyInput.Orange && _model.View == KeyboardView.Root)
+                {
+                    AfterApply(_model.Apply(KeyInput.Select), style);
+                    return true;
+                }
+
                 if (_model.View == KeyboardView.Group)
                 {
                     // Drums can't long-press a pad, so the kick (idle while choosing a letter) types a capital.
@@ -344,6 +378,31 @@ namespace YargOnscreenKeyboard
             KeyInput.Orange => 2,
             _ => -1,
         };
+
+        /// <summary>Red held past the threshold deletes, then keeps deleting while it stays down.</summary>
+        private void UpdateRedHold()
+        {
+            float now = Time.unscaledTime;
+            if (!_redDeleting)
+            {
+                if (now - _redAt < DeleteHoldSeconds.Value) return;
+                _redDeleting = true;
+            }
+            else if (now < _nextDeleteAt)
+            {
+                return;
+            }
+            _nextDeleteAt = now + DeleteRepeatSeconds;
+            AfterApply(_model.Apply(KeyInput.Select), _redStyle);
+        }
+
+        /// <summary>Red let go: if it never started deleting, it was a short press, so go back (or cancel at the root).</summary>
+        private void ReleaseRed()
+        {
+            _redDown = false;
+            if (_redDeleting || _model == null) return;
+            AfterApply(_model.Apply(KeyInput.Red), _redStyle);
+        }
 
         private void ResolvePending(bool shifted)
         {
@@ -440,6 +499,7 @@ namespace YargOnscreenKeyboard
             }
             _overlay?.Hide();
             _pending = null;
+            _redDown = false;
             _model = null;
             _field = null;
             Log.LogInfo($"Keyboard closed ({reason}).");
