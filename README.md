@@ -23,6 +23,11 @@ This plugin was written with Claude (Anthropic's AI) for Crono141's own use, and
 
 ## Install
 
+**Windows:** unzip `YargOnscreenKeyboard-Windows.zip`, close YARG, and double-click `Install YARG On-Screen Keyboard.bat`. It finds your YARC Launcher installs, asks which one, installs BepInEx 5.4.23.6 if it's missing (checksum-verified), and copies the plugin. Run it again after every YARG update. To build that zip: `dotnet build src -c Release`, then `installer/package.sh`.
+
+**By hand (Linux, or anywhere):**
+
+
 1. Install BepInEx 5.4.23.6 (Mono build) into your YARG folder ([BepInEx releases](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)). On Linux, set `executable_name="YARG.x86_64"` in `run_bepinex.sh` and start YARG through that script, since the YARC Launcher's Play button starts YARG without BepInEx.
    On Windows, extract `BepInEx_win_x64_5.4.23.6.zip` next to `YARG.exe` instead; the launcher's Play button then works with BepInEx.
 2. Put `YargOnscreenKeyboard.dll` in `<YARG folder>/BepInEx/plugins/YargOnscreenKeyboard/`. The same DLL works on Linux and Windows.

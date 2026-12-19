@@ -19,6 +19,7 @@ dotnet run --project tools/HookAudit -- "<YARG>/YARG_Data/Managed"   # every YAR
 - `src/Game/`: everything that touches YARG. `YargBridge` (all YARG calls, `NoInlining`), `HookTargets` / `HookChecker`.
 - `src/UI/KeyboardOverlay.cs`: the on-screen panel, its own canvas built in code, YARG's font borrowed.
 - `src/KeyboardController.cs`: hold-Select detection, choosing the text field, routing presses, writing the text back.
+- `installer/`: the Windows installer (`install.ps1` + `.bat`) and `package.sh`, which builds `dist/YargOnscreenKeyboard-Windows.zip`. Test `install.ps1` with `pwsh` (dotnet tool) against a mock `LOCALAPPDATA` before shipping it.
 
 ## Rules
 
