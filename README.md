@@ -10,9 +10,9 @@ A BepInEx 5 plugin that lets you type in [YARG](https://github.com/YARC-Official
    NUMBERS & SYMBOLS     [STU]   [VWX]  [YZ␣]            [C]
 ```
 
-Strum (or d-pad, or the yellow/blue drum pads) picks a row. A colored fret (Yellow / Blue / Orange, or the yellow cymbal / blue cymbal / kick on drums) opens that cell, and strum + Green picks the character. Red goes back, Select deletes, Start finishes. The full design is in [docs/DESIGN.md](docs/DESIGN.md).
+Strum (or d-pad, or the yellow/blue drum pads) picks a row. A colored fret (Yellow / Blue / Orange, or the yellow cymbal / blue cymbal / kick on drums) opens that cell, and strum + Green picks the character. Red goes back (Red + Green finishes, Red twice cancels) and Select deletes. Hold Select to open the keyboard on a screen with a text field. The full design is in [docs/DESIGN.md](docs/DESIGN.md).
 
-**Status: stage K0.** The typing logic is done and tested; the plugin loads but doesn't show a keyboard in game yet (stage K1).
+**Status: stage K0, passed on nightly b4509.** The typing logic is done and tested; the plugin loads but doesn't show a keyboard in game yet (stage K1).
 
 ## Written with AI
 
