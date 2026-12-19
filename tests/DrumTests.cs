@@ -29,13 +29,16 @@ namespace YargOnscreenKeyboard.Tests
         }
 
         [Fact]
-        public void Kick_does_nothing_at_the_root_or_in_a_group()
+        public void Kick_does_nothing_at_the_root_and_cycles_the_letters_in_a_group()
         {
             var model = new KeyboardModel();
             Assert.Equal(KeyboardResult.None, model.Apply(CycleColumn));
-            Press(model, Up, Green, Green);
+            Press(model, Up, Green, Green);       // MNO, 'n' highlighted
             Assert.Equal(KeyboardView.Group, model.View);
-            Assert.Equal(KeyboardResult.None, model.Apply(CycleColumn));
+            Assert.Equal(KeyboardResult.Changed, model.Apply(CycleColumn));
+            Assert.Equal(2, model.Column);        // 'o'
+            model.Apply(CycleColumn);
+            Assert.Equal(0, model.Column);        // 'm'
         }
 
         [Fact]
@@ -44,9 +47,24 @@ namespace YargOnscreenKeyboard.Tests
             // "Go": no cymbals, no colored inputs at all.
             var model = new KeyboardModel(caseMode: CaseMode.Words);
             Press(model, Up, Green);                         // letters
-            Press(model, Up, CycleColumn, Green, Up, Green); // GHI, then G
-            Press(model, Green, Down, Green);                // MNO, then o
-            Assert.Equal(KeyboardResult.Done, Press(model, Red, Green));
+            Press(model, Up, CycleColumn, Green);            // GHI ('h' highlighted)
+            Press(model, CycleColumn, CycleColumn, Green);   // i, then g: G
+            Press(model, Green, CycleColumn, Green);         // MNO, then o
+            Assert.Equal(KeyboardResult.Done, Press(model, Red, Red));
+            Assert.Equal("Go", model.Text);
+        }
+
+        [Fact]
+        public void Types_a_capitalized_word_with_shift_exactly_as_the_design_doc_describes()
+        {
+            var model = new KeyboardModel();
+            Press(model, Up, Green);                         // letters
+            Press(model, Up, CycleColumn, Green);            // opens ghi, h highlighted
+            Press(model, Down, CycleColumn, Green);          // bottom row on delete, kick to shift, shift on
+            Assert.True(model.ShiftArmed);
+            Press(model, Up, CycleColumn, Green);            // back on the letters at i, kick to g: G
+            Press(model, Green, CycleColumn, Green);         // opens mno, kick to o: o
+            Assert.Equal(KeyboardResult.Done, Press(model, Red, Red));
             Assert.Equal("Go", model.Text);
         }
     }

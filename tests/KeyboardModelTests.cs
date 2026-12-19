@@ -20,15 +20,17 @@ namespace YargOnscreenKeyboard.Tests
             var model = new KeyboardModel();
             Assert.Equal(KeyboardView.Root, model.View);
             Assert.Equal(1, model.Row);
-            Assert.Equal(RootItem.Done, KeyboardLayout.Root[model.Row]);
+            Assert.Equal(RootItem.Clear, KeyboardLayout.Root[model.Row]);
         }
 
         [Fact]
-        public void Green_on_the_middle_root_row_finishes()
+        public void Clear_empties_the_text_and_keeps_the_keyboard_open()
         {
             var model = new KeyboardModel("abc");
-            Assert.Equal(KeyboardResult.Done, model.Apply(Green));
-            Assert.Equal("abc", model.Text);
+            Assert.Equal(KeyboardResult.Changed, model.Apply(Green));
+            Assert.Equal("", model.Text);
+            Assert.Equal(KeyboardView.Root, model.View);
+            Assert.Equal(KeyboardResult.None, model.Apply(Green));
         }
 
         [Fact]
@@ -57,14 +59,14 @@ namespace YargOnscreenKeyboard.Tests
             Press(model, Up, Green, Up, Orange);
             Assert.Equal(KeyboardView.Group, model.View);
             Assert.Equal("ghi", model.Group);
-            Assert.Equal(1, model.Row); // 'h' highlighted
+            Assert.Equal(1, model.Column); // 'h' highlighted: a group's characters are side by side
         }
 
         [Fact]
-        public void Strum_and_green_in_a_group_types_the_highlighted_character_and_returns_to_the_grid()
+        public void Left_and_green_in_a_group_types_the_highlighted_character_and_returns_to_the_grid()
         {
             var model = new KeyboardModel(caseMode: CaseMode.Lower);
-            Press(model, Up, Green, Blue, Up, Green); // MNO, strum up to M
+            Press(model, Up, Green, Blue, Left, Green); // MNO, left to M
             Assert.Equal("m", model.Text);
             Assert.Equal(KeyboardView.Grid, model.View);
             Assert.Equal(1, model.Row);
@@ -130,7 +132,7 @@ namespace YargOnscreenKeyboard.Tests
         }
 
         [Fact]
-        public void Red_goes_back_one_view_and_lands_on_done_at_the_root()
+        public void Red_goes_back_one_view_and_lands_on_the_grids_row_at_the_root()
         {
             var model = new KeyboardModel();
             Press(model, Up, Green, Down, Yellow); // group STU
@@ -141,37 +143,31 @@ namespace YargOnscreenKeyboard.Tests
 
             Assert.Equal(KeyboardResult.Changed, model.Apply(Red));
             Assert.Equal(KeyboardView.Root, model.View);
-            Assert.Equal(RootItem.Done, KeyboardLayout.Root[model.Row]);
+            Assert.Equal(RootItem.Letters, KeyboardLayout.Root[model.Row]);
+
+            Press(model, Down, Down, Green, Red); // symbols, and back
+            Assert.Equal(RootItem.Symbols, KeyboardLayout.Root[model.Row]);
         }
 
         [Fact]
-        public void Red_then_green_finishes_from_the_grid()
+        public void Red_then_green_from_the_grid_reopens_it_and_never_clears()
         {
-            // Start is taken by YARG's overshell on nightly, so this is the main way to finish.
-            var model = new KeyboardModel(caseMode: CaseMode.Lower);
-            Press(model, Up, Green, Blue, Blue);
-            Assert.Equal(KeyboardResult.Done, Press(model, Red, Green));
-            Assert.Equal("n", model.Text);
+            var model = new KeyboardModel("abc");
+            Press(model, Up, Green);
+            Assert.Equal(KeyboardResult.Changed, Press(model, Red, Green));
+            Assert.Equal(KeyboardView.Grid, model.View);
+            Assert.Equal("abc", model.Text);
         }
 
         [Fact]
-        public void Red_twice_from_the_grid_cancels()
+        public void Mashing_red_closes_the_keyboard_and_keeps_the_text()
         {
-            var model = new KeyboardModel("old");
-            Press(model, Up, Green, Blue, Blue);
-            Assert.Equal(KeyboardResult.Cancelled, Press(model, Red, Red));
-            Assert.Equal("old", model.Text);
-        }
-
-        [Fact]
-        public void Red_at_the_root_cancels_and_restores_the_original_text()
-        {
-            var model = new KeyboardModel("Metal");
-            Press(model, Select, Select, Up, Green, Blue, Yellow);
-            Assert.Equal("Metm", model.Text);
-            Press(model, Red); // grid -> root
-            Assert.Equal(KeyboardResult.Cancelled, model.Apply(Red));
-            Assert.Equal("Metal", model.Text);
+            // Crono141, 2026-12-19: the search filter must survive Red; Red on YARG's list clears it if wanted.
+            var model = new KeyboardModel("old", caseMode: CaseMode.Lower);
+            Press(model, Up, Green, Blue, Blue);   // "oldn", back on the grid
+            Press(model, Blue);                    // into MNO
+            Assert.Equal(KeyboardResult.Done, Press(model, Red, Red, Red));
+            Assert.Equal("oldn", model.Text);
         }
 
         [Fact]

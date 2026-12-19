@@ -23,10 +23,8 @@ namespace YargOnscreenKeyboard.Model
         None,
         /// <summary>The cursor, view or text changed: redraw.</summary>
         Changed,
-        /// <summary>The player finished: use <see cref="KeyboardModel.Text"/>.</summary>
+        /// <summary>The player closed the keyboard (Red at the root, or Start): keep <see cref="KeyboardModel.Text"/>.</summary>
         Done,
-        /// <summary>The player backed out: <see cref="KeyboardModel.Text"/> is back to what it was on open.</summary>
-        Cancelled,
     }
 
     public enum CaseMode
@@ -39,17 +37,17 @@ namespace YargOnscreenKeyboard.Model
     }
 
     /// <summary>
-    /// State and rules of the on-screen keyboard. Every view has three main rows (matching the strum bar) plus a bottom
-    /// row that is always there: SPACE / DELETE / SHIFT, lined up with the Yellow / Blue / Orange columns. The views:
-    /// the root (Letters / Done / Numbers & Symbols), a 3x3 grid of character groups, and one group of three characters.
+    /// State and rules of the on-screen keyboard. The views: the root (Letters / Clear / Numbers &amp; Symbols, one column),
+    /// a 3x3 grid of character groups, and one group: its three characters side by side in one row. Every view also has
+    /// a bottom row that is always there: SPACE / DELETE / SHIFT. Columns line up with Yellow / Blue / Orange.
     /// Design: docs/DESIGN.md.
     ///
-    /// Rules that apply everywhere: Up/Down move the row highlight and never wrap (down from the last main row reaches
-    /// the bottom row); Select deletes the last character; Red goes back one view, and at the root cancels. Every view
-    /// opens with the middle row (and middle column) highlighted. Going back from a group restores the grid cursor;
-    /// going back from the grid lands on Done, so Red + Green finishes and Red twice cancels. Start also finishes, but
-    /// on nightly YARG's overshell takes the Start button, so nothing may rely on it. The bottom row's actions leave
-    /// the view and cursor where they are, so deleting several characters is Green, Green, Green.
+    /// Rules that apply everywhere: Up/Down move the row highlight and never wrap (down from the last row reaches the
+    /// bottom row); Select deletes the last character; Red goes back one view, and at the root closes the keyboard
+    /// keeping the text (so mashing Red never loses a search filter). Views opened going forward start in the middle;
+    /// going back restores where the cursor was (back to the root highlights the grid you came from). Start also
+    /// closes, but on nightly YARG's overshell takes the Start button. The bottom row's actions leave the view and cursor
+    /// where they are, so deleting several characters is Green, Green, Green.
     /// </summary>
     public sealed class KeyboardModel
     {
@@ -59,19 +57,18 @@ namespace YargOnscreenKeyboard.Model
         /// <summary>The index of the bottom row (SPACE / DELETE / SHIFT) in every view.</summary>
         public const int BottomRow = KeyboardGrid.Size;
 
-        private readonly string _original;
         private readonly StringBuilder _text;
         private readonly int _maxLength;
         private readonly CaseMode _caseMode;
 
         private int _gridRow = Middle, _gridColumn = Middle;
         private int _bottomColumn = Middle;
+        private int _groupColumn = Middle;
         private bool _shifted;
 
         public KeyboardModel(string initialText = "", int maxLength = 0, CaseMode caseMode = CaseMode.Lower)
         {
-            _original = initialText ?? "";
-            _text = new StringBuilder(_original);
+            _text = new StringBuilder(initialText ?? "");
             _maxLength = maxLength;
             _caseMode = caseMode;
             View = KeyboardView.Root;
@@ -87,10 +84,10 @@ namespace YargOnscreenKeyboard.Model
         public bool IsOnBottomRow => Row == BottomRow;
 
         /// <summary>
-        /// The highlighted column, 0 (Yellow) to 2 (Orange): on the bottom row, its cell; in the grid, the grid's column;
-        /// in a group, the column the group came from.
+        /// The highlighted column, 0 (Yellow) to 2 (Orange): on the bottom row, its cell; in a group, the character; in
+        /// the grid, the grid's column.
         /// </summary>
-        public int Column => IsOnBottomRow ? _bottomColumn : _gridColumn;
+        public int Column => IsOnBottomRow ? _bottomColumn : View == KeyboardView.Group ? _groupColumn : _gridColumn;
 
         /// <summary>The grid open in the Grid and Group views (letters or symbols); null at the root.</summary>
         public KeyboardGrid Grid { get; private set; }
@@ -160,11 +157,13 @@ namespace YargOnscreenKeyboard.Model
                     {
                         case RootItem.Letters: return OpenGrid(KeyboardLayout.Letters);
                         case RootItem.Symbols: return OpenGrid(KeyboardLayout.Symbols);
-                        default: return KeyboardResult.Done;
+                        default:
+                            if (_text.Length == 0) return KeyboardResult.None;
+                            _text.Clear();
+                            return KeyboardResult.Changed;
                     }
                 case KeyInput.Red:
-                    _text.Clear().Append(_original);
-                    return KeyboardResult.Cancelled;
+                    return KeyboardResult.Done;
                 default:
                     return KeyboardResult.None;
             }
@@ -182,9 +181,10 @@ namespace YargOnscreenKeyboard.Model
                 case KeyInput.Blue: return OpenGroup(1);
                 case KeyInput.Orange: return OpenGroup(2);
                 case KeyInput.Red:
+                    // Back to the root on the grid's own row, so Red then Green re-enters it (never Clear by accident).
+                    Row = Grid == KeyboardLayout.Symbols ? 2 : 0;
                     Grid = null;
                     View = KeyboardView.Root;
-                    Row = Middle;
                     return KeyboardResult.Changed;
                 default:
                     return KeyboardResult.None;
@@ -195,7 +195,10 @@ namespace YargOnscreenKeyboard.Model
         {
             switch (input)
             {
-                case KeyInput.Green: return TypeFromGroup(Row);
+                case KeyInput.Left: return SetGroupColumn(Math.Max(0, _groupColumn - 1));
+                case KeyInput.Right: return SetGroupColumn(Math.Min(Last, _groupColumn + 1));
+                case KeyInput.CycleColumn: return SetGroupColumn((_groupColumn + 1) % KeyboardGrid.Size);
+                case KeyInput.Green: return TypeFromGroup(_groupColumn);
                 case KeyInput.Yellow: return TypeFromGroup(0);
                 case KeyInput.Blue: return TypeFromGroup(1);
                 case KeyInput.Orange: return TypeFromGroup(2);
@@ -255,7 +258,8 @@ namespace YargOnscreenKeyboard.Model
             _gridRow = Row;
             _gridColumn = column;
             View = KeyboardView.Group;
-            Row = Middle;
+            Row = Middle; // a group's characters are one row, side by side
+            _groupColumn = Middle;
             return KeyboardResult.Changed;
         }
 
@@ -302,14 +306,37 @@ namespace YargOnscreenKeyboard.Model
 
         private KeyboardResult MoveRow(int delta)
         {
-            int row = Math.Max(0, Math.Min(BottomRow, Row + delta));
+            int row;
+            if (View == KeyboardView.Group)
+                row = delta > 0 ? BottomRow : Middle; // the characters' row and the bottom row
+            else
+                row = Math.Max(0, Math.Min(BottomRow, Row + delta));
             if (row == Row) return KeyboardResult.None;
 
-            // The column carries over between the grid and the bottom row, which share the three color columns.
-            if (row == BottomRow) _bottomColumn = View == KeyboardView.Grid ? _gridColumn : Middle;
-            else if (IsOnBottomRow && View == KeyboardView.Grid) _gridColumn = _bottomColumn;
+            // The column carries over between the grid or group and the bottom row: they share the three color columns.
+            if (row == BottomRow)
+            {
+                _bottomColumn = View switch
+                {
+                    KeyboardView.Grid => _gridColumn,
+                    KeyboardView.Group => _groupColumn,
+                    _ => Middle,
+                };
+            }
+            else if (IsOnBottomRow)
+            {
+                if (View == KeyboardView.Grid) _gridColumn = _bottomColumn;
+                else if (View == KeyboardView.Group) _groupColumn = _bottomColumn;
+            }
 
             Row = row;
+            return KeyboardResult.Changed;
+        }
+
+        private KeyboardResult SetGroupColumn(int column)
+        {
+            if (column == _groupColumn) return KeyboardResult.None;
+            _groupColumn = column;
             return KeyboardResult.Changed;
         }
 

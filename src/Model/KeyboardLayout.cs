@@ -42,10 +42,14 @@ namespace YargOnscreenKeyboard.Model
         });
 
         /// <summary>The root view's rows, top to bottom.</summary>
-        public static readonly IReadOnlyList<RootItem> Root = new[] { RootItem.Letters, RootItem.Done, RootItem.Symbols };
+        public static readonly IReadOnlyList<RootItem> Root = new[] { RootItem.Letters, RootItem.Clear, RootItem.Symbols };
     }
 
-    public enum RootItem { Letters, Done, Symbols }
+    /// <summary>
+    /// The root's rows. Clear empties the text field and keeps the keyboard open. (It was Done until Crono141, 2026-12-19:
+    /// Red at the root now closes the keyboard keeping the text, so mashing Red never loses a search filter.)
+    /// </summary>
+    public enum RootItem { Letters, Clear, Symbols }
 
     /// <summary>The bottom row, in every view, lined up with the Yellow / Blue / Orange columns.</summary>
     public enum BottomKey { Space, Delete, Shift }

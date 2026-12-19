@@ -132,7 +132,7 @@ namespace YargOnscreenKeyboard.Tests
             Press(model, Down, Down);
             Assert.Equal(KeyboardResult.Changed, model.Apply(Red));
             Assert.Equal(KeyboardView.Root, model.View);
-            Assert.Equal(RootItem.Done, KeyboardLayout.Root[model.Row]);
+            Assert.Equal(RootItem.Letters, KeyboardLayout.Root[model.Row]);
         }
 
         [Fact]
@@ -142,6 +142,21 @@ namespace YargOnscreenKeyboard.Tests
             Press(model, Down, Down);
             Assert.Equal(KeyboardResult.None, model.Apply(Yellow));
             Assert.Equal("ab", model.Text);
+        }
+
+        [Fact]
+        public void In_a_group_one_step_down_reaches_the_bottom_row_and_the_column_carries_over()
+        {
+            var model = new KeyboardModel();
+            Press(model, Up, Green, Green, Right); // MNO, 'o'
+            Assert.Equal(KeyboardResult.Changed, model.Apply(Down));
+            Assert.True(model.IsOnBottomRow);
+            Assert.Equal((int) BottomKey.Shift, model.Column);
+            Assert.Equal(KeyboardResult.None, model.Apply(Down));
+            Press(model, Left, Up);
+            Assert.False(model.IsOnBottomRow);
+            Assert.Equal(1, model.Column);         // 'n'
+            Assert.Equal(KeyboardResult.None, model.Apply(Up));
         }
     }
 }
