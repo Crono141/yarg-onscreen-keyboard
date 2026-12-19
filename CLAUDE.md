@@ -1,6 +1,6 @@
 # YARG On-Screen Keyboard
 
-BepInEx 5 plugin (`netstandard2.1`) that opens an on-screen keyboard over any focused text field in YARG, driven by guitar, drums or gamepad through YARG's menu actions. **Nightly YARG only** (late 2026 on): it relies on `Navigator.AddInputInterceptor`, which stable v0.15.0 lacks. On stable the startup hook check switches it off. Design and stages: `docs/DESIGN.md`. Sister project: Crono141/yarg-rhythmverse-browser (same author; its `docs/HOOKS.md` documents YARG's menus, navigation and text input in depth).
+BepInEx 5 plugin (`netstandard2.1`) that opens an on-screen keyboard over any focused text field in YARG, driven by guitar, drums or gamepad through YARG's menu actions. **Nightly YARG only** (late 2026 on): it relies on `Navigator.AddInputInterceptor`, which stable v0.15.0 lacks. On stable the startup hook check switches it off. Design and stages: `docs/DESIGN.md`. Sister project: YARG Song Browser, Crono141/yarg-rhythmverse-browser (same author; its `docs/HOOKS.md` documents YARG's menus, navigation and text input in depth).
 
 ## Build and test
 
