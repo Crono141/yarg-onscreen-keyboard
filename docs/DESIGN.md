@@ -11,7 +11,7 @@ It listens only to YARG's **menu actions**, never to raw devices. YARG already t
 | Action | 5-fret guitar | Gamepad | 4-lane pro drums | 5-lane drums |
 |---|---|---|---|---|
 | `Up` / `Down` | strum up / down, d-pad | stick, d-pad | **yellow pad / blue pad**, d-pad | d-pad only |
-| `Left` / `Right` | d-pad (if the guitar has one) | stick, d-pad | d-pad | d-pad |
+| `Left` / `Right` | Move the column highlight (d-pad, stick, a guitar's d-pad). `Green` then opens the highlighted cell. The column highlight starts in the middle. Guitars without a d-pad (like Crono141's GH3 Santroller) use the colored frets instead. |
 | `Green` | green fret | A | green pad, green cymbal | green pad |
 | `Red` | red fret | B | red pad | red pad |
 | `Yellow` | yellow fret | Y | **yellow cymbal** | yellow cymbal |
@@ -21,18 +21,19 @@ It listens only to YARG's **menu actions**, never to raw devices. YARG already t
 
 These are YARG's default menu bindings, the same in v0.15.0 (`Assets/Script/Input/Bindings/Defaults/BindingCollection.*.cs`) and nightly (`Assets/Script/Input/Bindings/Reusable/Defaults/ReusableBindingSetDefaults.*.cs`). **MIDI drum kits have no default menu bindings**: the player binds them in YARG's profile settings. The handler gets the player with each action (`NavigationContext.Player`), so the keyboard can also tell which instrument pressed it if a layout ever needs to differ per instrument.
 
-Drums must work **without cymbals** (Crono141, 2026-12-19): a plain kit has four pads and a kick, and with YARG's default bindings that's Red (back), Up (yellow pad), Down (blue pad), Green (accept) and Orange (kick). So the kick is the only spare input, and it moves between columns (see [Input styles](#input-styles)). On a pro kit the yellow and blue cymbals still send Yellow and Blue, which open those columns directly as a shortcut.
+Drums must work **without cymbals** (Crono141, 2026-12-19): a plain kit has four pads and a kick, and with YARG's default bindings that's Red (back), Up (yellow pad), Down (blue pad), Green (accept) and Orange (kick). Drums have no left/right, so the kick moves the column highlight right, wrapping around (see [Input styles](#input-styles)); that's the only drum-specific rule. Space, delete and capitals (SHIFT) are on the bottom row, like for everyone else. On a pro kit the yellow and blue cymbals still send Yellow and Blue, which open those columns directly as a shortcut.
 
 ## Layout
 
-Three views, each three rows tall, matching the strum bar's up / middle / down.
+Three views, each three rows tall (the strum bar's up / middle / down), **plus a bottom row in every view: `SPACE | DELETE | SHIFT`**, under the Yellow / Blue / Orange columns (Crono141, 2026-12-19: one layout every instrument reaches the same way).
 
 ```
  ROOT                    LETTERS GRID                    GROUP
                          Yellow  Blue   Orange
- > LETTERS               [ABC]   [DEF]  [GHI]            [A]
-   DONE                  [JKL]   [MNO]  [PQR]     ->     [B]
-   NUMBERS & SYMBOLS     [STU]   [VWX]  [YZ␣]            [C]
+   LETTERS               [abc]   [def]  [ghi]            [a]
+ > DONE                  [jkl]   [mno]  [pqr]     ->     [b]
+   NUMBERS & SYMBOLS     [stu]   [vwx]  [yz ]            [c]
+ [space|delete|shift]    [space] [delete] [shift]        [space|delete|shift]
 ```
 
 - **Letters:** `ABC DEF GHI / JKL MNO PQR / STU VWX YZ␣`. (The sketch's `FGI` should be `GHI`.) `YZ` has a free third slot, so space goes there.
@@ -58,25 +59,26 @@ The same in every view:
 | `Left` / `Right` | Optional: move a column highlight (gamepads, guitars with a d-pad). `Green` then opens the highlighted cell. The column highlight starts in the middle. Guitars without a d-pad (like Crono141's GH3 Santroller) never need it. |
 | `Red` | Back one view. From a group back to the grid; **from the grid to the root with DONE highlighted**, so **Red + Green finishes** and **Red twice cancels** (restoring the text as it was). |
 | `Select` | Backspace, from any view, at once. That's star power on a guitar, Back/View on a gamepad, the kit's Select button on plastic drums; a MIDI kit can bind any spare pad or the hi-hat pedal to Menu Select. (On a computer keyboard, YARG's default menu binding for Select is already Backspace.) |
-| Hold `Red` | Backspace after 0.5 s, repeating while held (Crono141, 2026-12-19: Select isn't always handy). A short Red goes back when it's released. **Not on drums**: there Red acts at once, because pads can't be held and some MIDI kits never report a release. |
-| Kick, drums, first screen | Backspace. The kick has no other job there: to fix a typo, Red (back to the first screen), kick once per letter, then yellow pad + Green to return to the letters. |
+| Hold `Red` | Backspace after 0.5 s, repeating while held. A short Red goes back when it's released. **Not on drums**: there Red acts at once, because pads can't be held and some MIDI kits never report a release; drums delete with DELETE on the bottom row (or Select). |
+| `Down` past the last row | The bottom row: `SPACE | DELETE | SHIFT`. `Green` activates the highlighted cell, `Yellow` / `Blue` / `Orange` activate their cell directly, `Left` / `Right` (or the kick) move along it. The cursor stays there, so deleting three characters is Green, Green, Green. SHIFT is one-shot: the next letter is a capital. |
 | `Start` | Also finishes, if it gets through. On nightly, YARG's overshell takes the Start button (Crono141, b4509), so nothing relies on it. |
 
 **After a character is picked, the keyboard goes back to the grid, not the root**, so the next letter takes two steps: row + color, then row + Green. That's 2 to 4 inputs per character. For example, `M` is: Blue (middle row is already highlighted, opens `MNO`), then strum up and Green (or just Yellow with the shortcut).
 
 ## Input styles
 
-Decided by Crono141 on 2026-12-19, so that one keyboard UI works on every instrument. **Which button sends which menu action is always the player's own YARG menu bindings**; the style only decides what those actions mean, because the bindings can't say it: a strum and a d-pad both send Up, but a strum is a tap and a d-pad is held; the kick and the orange fret both send Orange.
+Decided by Crono141 on 2026-12-19, so that one keyboard UI works on every instrument. **Which button sends which menu action is always the player's own YARG menu bindings.** The style only covers what drums lack:
 
-| Style | Who (with `[Input] Style = Auto`) | Up / Down | Left / Right | Orange | Yellow / Blue |
-|---|---|---|---|---|---|
-| **Strum** | a guitar (PlasticBand guitar device), and the computer keyboard | step the row highlight | step the column (if the guitar has a d-pad) | open the right column | open the left / middle column |
-| **Drums** | any profile whose instrument is drums (four-lane, five-lane, elite), plastic or MIDI | step the row (yellow / blue pads) | step the column (kit d-pad) | **kick: move the column highlight right, wrapping around** | cymbals, if present: open the left / middle column |
-| **Pointer** | everything else: gamepads, keys, MIDI-pro adapters | **the held d-pad or stick points at a cell**: up+left is top-left, neutral is the middle; release snaps back to the middle | (part of the pointing) | open the right column | open the left / middle column |
+| Style | Who (with `[Input] Style = Auto`) | Up / Down | Left / Right | Orange |
+|---|---|---|---|---|
+| **Strum** | every profile that isn't drums: guitars, gamepads, keys, MIDI-pro adapters; also the computer keyboard | step the row (strum bar, d-pad, stick) | step the column | open the right column |
+| **Drums** | any profile whose instrument is drums (four-lane, five-lane, elite), plastic or MIDI | step the row (yellow / blue pads) | step the column (kit d-pad, if any) | **kick: move the column highlight right, wrapping around** |
 
-Green opens or types, Red goes back, Select deletes, in every style. `[Input] Style` in the config forces one style for everyone if Auto guesses wrong. A drums player with only pads and kick types `Go` like this: yellow pad, Green (letters); yellow pad, kick, Green (GHI); yellow pad, Green (G); Green (MNO); blue pad, Green (o); Red, Green (done). The tests cover both drums and pointing.
+The style comes from the profile's instrument setting (Crono141's suggestion), not from detecting devices. Green opens or types, Red goes back, Select deletes, and the bottom row works the same in both styles. `[Input] Style` in the config forces one style for everyone. A drums player with only pads and kick types `Go` like this: yellow pad, Green (letters); yellow pad, kick, Green (GHI); yellow pad, SHIFT first if a capital is wanted; yellow pad, Green (g); Green (MNO); blue pad, Green (o); Red, Green (done).
 
-**Capitals** (decided by Crono141, 2026-12-19). A quick press of the button that types a letter types it lowercase; holding it for 0.4 s types it as a capital, which appears as soon as the time is up. That works for Green and, on a guitar, for Yellow / Blue / Orange in a group. The letter is fixed when the button goes down, so on a gamepad letting go of the d-pad first can't change it. Drum pads can't be held, so on drums **the kick types the highlighted letter as a capital** (the kick has no other job while a group is open). Letters are shown lowercase on the keyboard, as a quick press types them. Settings: `[Typing] CapitalHoldSeconds` (0.4), and `AutoCapitalize` (off) to also capitalize word starts automatically.
+An earlier build (0.3.0 to 0.5.0) also had a snap-to-center pointer style for gamepads, a kick-types-a-capital rule and a kick-deletes-at-the-root rule for drums; Crono141 replaced all three with the bottom row and plain stepping, because the drum rules strayed too far from the other instruments.
+
+**Capitals** (decided by Crono141, 2026-12-19). A quick press of the button that types a letter types it lowercase; holding it for 0.4 s types it as a capital, which appears as soon as the time is up. That works for Green and, on a guitar, for Yellow / Blue / Orange in a group, and the letter is fixed when the button goes down. **SHIFT** on the bottom row also makes the next letter a capital; it's the drums' way, since pads can't be held. Letters are shown lowercase on the keyboard, as a quick press types them. Settings: `[Typing] CapitalHoldSeconds` (0.4), and `AutoCapitalize` (off) to also capitalize word starts automatically.
 
 **Live updates.** Each typed character goes straight into the text field (raising its change event), so a page that searches as you type updates while the player types. YARG's music library does; the Rhythmverse browser will, waiting for a short pause before each search so Rhythmverse gets one request per pause, never one per key.
 
@@ -99,5 +101,5 @@ Each stage ends with something Crono141 can check. Don't start a stage before th
 
 - **K0: logic and tests (passed 2026-12-19 on nightly b4509).** `KeyboardModel`, the layouts, unit tests (including typing "Iron Maiden" input by input). The plugin builds against nightly b4507 and stable v0.15.0 and logs that it loaded. *Check:* the BepInEx log shows `YARG On-Screen Keyboard 0.0.1 loaded.`
 - **K1: typing with a guitar (passed 2026-12-19 on nightly, version 0.2.0: opened by clicking the search box, typed with the guitar).** How it works: holding Select for 0.5 s (from a guitar, drums or gamepad, never the computer keyboard, whose Select is Backspace) opens the keyboard over the focused text field, else the music library's search box, else the screen's only text field. While open, a `Navigator` input interceptor takes every menu press (strum repeats included); the field is unfocused first because YARG ignores menu input while a text field has focus. Every change is written into the field, which raises its change event, so the music library filters as you type. The overlay is its own canvas built in code. Originally planned: watch for a focused `TMP_InputField`; open the overlay over it (own canvas, YARG's font); feed menu actions through `Navigator.PushTextInputScheme`; write the text into the field and submit it on Done; restore it on cancel. Add the plugin's hook targets and startup check (the browser's `HookTargets` pattern). *Check:* in nightly, open the music library's search and type a word with only the guitar.
-- **K2: drums, gamepad and polish.** Built so far (version 0.3.0): the three input styles above, chosen per player, with a config override, and hints for each. Also built (0.4.0): capitals by long press, or the kick on drums; **guitar typing with capitals confirmed by Crono141 on nightly, 2026-12-19** ("takes a little getting used to", like any non-QWERTY on-screen keyboard). 0.5.0: hold Red to delete, the kick deletes on drums' first screen, and the hints show delete for every instrument; gamepad pointing confirmed by Crono141. Still to do: the symbols grid decision, sounds, help-bar labels. *Check:* type a search with a gamepad (Linux), and with the drum kit (Crono141's Windows install, which needs BepInEx for Windows; see the README).
+- **K2: drums, gamepad and polish.** Built so far (version 0.3.0): the three input styles above, chosen per player, with a config override, and hints for each. Also built (0.4.0): capitals by long press, or the kick on drums; **guitar typing with capitals confirmed by Crono141 on nightly, 2026-12-19** ("takes a little getting used to", like any non-QWERTY on-screen keyboard). 0.5.0: hold Red to delete; gamepad pointing confirmed by Crono141. 0.6.0: the bottom row (SPACE / DELETE / SHIFT) in every view, plain stepping for gamepads, and drums differ only in the kick moving between columns. Still to do: the symbols grid decision, sounds, help-bar labels. *Check:* type a search with a gamepad (Linux), and with the drum kit (Crono141's Windows install, which needs BepInEx for Windows; see the README).
 - **K3: release.** GitHub release with the DLL, install notes, and Crono141's own post on YARG's Discord.
