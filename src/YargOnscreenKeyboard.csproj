@@ -13,7 +13,7 @@
     <RootNamespace>YargOnscreenKeyboard</RootNamespace>
     <LangVersion>10.0</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>0.5.0</Version>
+    <Version>0.6.0</Version>
 
     <PluginGuid>dev.yargonscreenkeyboard</PluginGuid>
     <PluginName>YARG On-Screen Keyboard</PluginName>

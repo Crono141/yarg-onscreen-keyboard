@@ -15,7 +15,7 @@ namespace YargOnscreenKeyboard.UI
     internal sealed class KeyboardOverlay
     {
         private const float ReferenceWidth = 1920, ReferenceHeight = 1080;
-        private const float PanelWidth = 980, RowHeight = 104;
+        private const float PanelWidth = 980, RowHeight = 96, BottomRowHeight = 72;
 
         private static readonly Color PanelColor = new Color(0.05f, 0.05f, 0.08f, 0.96f);
         private static readonly Color TextBoxColor = new Color(0.11f, 0.12f, 0.16f, 1f);
@@ -36,14 +36,16 @@ namespace YargOnscreenKeyboard.UI
         };
 
         private static readonly string[] RootLabels = { "LETTERS", "DONE", "NUMBERS & SYMBOLS" };
+        private static readonly Color ShiftOnColor = new Color(0.35f, 0.6f, 1f, 1f);
+        private const int Rows = KeyboardModel.BottomRow + 1;
 
         private readonly GameObject _root;
         private readonly TextMeshProUGUI _text;
         private readonly GameObject _header;
-        private readonly GameObject[] _rows = new GameObject[3];
-        private readonly Image[] _markers = new Image[3];
-        private readonly Image[,] _cells = new Image[3, 3];
-        private readonly TextMeshProUGUI[,] _labels = new TextMeshProUGUI[3, 3];
+        private readonly GameObject[] _rows = new GameObject[Rows];
+        private readonly Image[] _markers = new Image[Rows];
+        private readonly Image[,] _cells = new Image[Rows, 3];
+        private readonly TextMeshProUGUI[,] _labels = new TextMeshProUGUI[Rows, 3];
         private readonly TextMeshProUGUI _hint;
         private TMP_FontAsset _font;
 
@@ -84,15 +86,16 @@ namespace YargOnscreenKeyboard.UI
             foreach (var color in FretColors)
                 Widen(NewImage("Fret", _header.transform, color).gameObject);
 
-            for (int r = 0; r < 3; r++)
+            for (int r = 0; r < Rows; r++)
             {
-                _rows[r] = NewRow("Row " + r, panel.transform, RowHeight, 10);
+                bool bottom = r == KeyboardModel.BottomRow;
+                _rows[r] = NewRow(bottom ? "Bottom Row" : "Row " + r, panel.transform, bottom ? BottomRowHeight : RowHeight, 10);
                 _markers[r] = NewMarker(_rows[r].transform);
                 for (int c = 0; c < 3; c++)
                 {
                     _cells[r, c] = NewImage("Cell", _rows[r].transform, CellColor);
                     Widen(_cells[r, c].gameObject);
-                    _labels[r, c] = NewLabel(_cells[r, c].transform, 44, TextAlignmentOptions.Center);
+                    _labels[r, c] = NewLabel(_cells[r, c].transform, bottom ? 32 : 44, TextAlignmentOptions.Center);
                 }
             }
 
@@ -117,7 +120,8 @@ namespace YargOnscreenKeyboard.UI
             _text.text = model.Text + "_";
             _header.SetActive(model.View == KeyboardView.Grid);
 
-            for (int r = 0; r < 3; r++)
+            RenderBottomRow(model);
+            for (int r = 0; r < KeyboardModel.BottomRow; r++)
             {
                 bool rowVisible = model.View != KeyboardView.Group || r < model.Group.Length;
                 _rows[r].SetActive(rowVisible);
@@ -143,32 +147,44 @@ namespace YargOnscreenKeyboard.UI
             _hint.text = Hint(model.View, style);
         }
 
+        /// <summary>SPACE / DELETE / SHIFT, always shown, under the Yellow / Blue / Orange columns.</summary>
+        private void RenderBottomRow(KeyboardModel model)
+        {
+            int r = KeyboardModel.BottomRow;
+            bool rowSelected = model.IsOnBottomRow;
+            _markers[r].color = rowSelected ? Color.white : MarkerColor;
+            for (int c = 0; c < 3; c++)
+            {
+                bool cellSelected = rowSelected && c == model.Column;
+                bool shiftOn = c == (int) BottomKey.Shift && model.ShiftArmed;
+                _cells[r, c].color = cellSelected ? SelectedColor : shiftOn ? ShiftOnColor : rowSelected ? RowColor : CellColor;
+                _labels[r, c].color = cellSelected ? SelectedLabelColor : LabelColor;
+                _labels[r, c].text = (BottomKey) c switch
+                {
+                    BottomKey.Space => "space",
+                    BottomKey.Delete => "delete",
+                    _ => model.ShiftArmed ? "SHIFT on" : "shift",
+                };
+            }
+        }
+
         private static string Hint(KeyboardView view, InputStyle style)
         {
-            switch (style)
+            if (style == InputStyle.Drums)
             {
-                case InputStyle.Drums:
-                    return view switch
-                    {
-                        KeyboardView.Root => "Yellow / Blue pad: move     Green: choose     Kick: delete     Red: cancel",
-                        KeyboardView.Grid => "Yellow / Blue pad: row     Kick: column     Green: open     Red: back (kick deletes there)",
-                        _ => "Yellow / Blue pad: move     Green: type     Kick: type a capital     Red: back",
-                    };
-                case InputStyle.Pointer:
-                    return view switch
-                    {
-                        KeyboardView.Root => "D-pad up / down: point     A: choose     B: cancel     Hold B or Back: delete",
-                        KeyboardView.Grid => "Hold the d-pad toward a cell     A: open     B, then A: done     Hold B or Back: delete",
-                        _ => "D-pad up / down: point     A: type (hold for a capital)     B: back     Hold B: delete",
-                    };
-                default:
-                    return view switch
-                    {
-                        KeyboardView.Root => "Strum: move     Green: choose     Red: cancel     Hold Red or Select: delete",
-                        KeyboardView.Grid => "Strum: row     Yellow / Blue / Orange: open     Red, then Green: done     Hold Red: delete",
-                        _ => "Strum + Green, or Yellow / Blue / Orange: type (hold for a capital)     Red: back     Hold Red: delete",
-                    };
+                return view switch
+                {
+                    KeyboardView.Root => "Yellow / Blue pad: move     Green: choose     Red: cancel     Bottom row: space, delete, shift",
+                    KeyboardView.Grid => "Yellow / Blue pad: row     Kick: column     Green: open     Red, then Green: done",
+                    _ => "Yellow / Blue pad: move     Green: type     Red: back",
+                };
             }
+            return view switch
+            {
+                KeyboardView.Root => "Up / Down: move     Green: choose     Red: cancel     Bottom row: space, delete, shift",
+                KeyboardView.Grid => "Up / Down: row     Yellow / Blue / Orange, or Left / Right + Green: open     Red, then Green: done",
+                _ => "Up / Down + Green, or Yellow / Blue / Orange: type (hold for a capital)     Red: back     Hold Red: delete",
+            };
         }
 
         private static string CellText(KeyboardModel model, int row, int column)

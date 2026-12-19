@@ -76,29 +76,14 @@ namespace YargOnscreenKeyboard.Game
         }
 
         /// <summary>
-        /// How this player's directions and Orange behave on the keyboard. Which button sends which menu action comes
-        /// from the player's own menu bindings; this only decides what the actions mean:
-        /// a drums profile (by its instrument setting) uses the kick to move between columns; a guitar steps with the
-        /// strum bar; anything else (gamepads, keys, MIDI-pro adapters) points with a held d-pad or stick.
+        /// How this player's actions drive the keyboard: by the profile's instrument setting (Crono141's suggestion: the
+        /// profile already says what the player plays). Drums profiles, plastic or MIDI, use the kick to move between
+        /// columns; everyone else steps with Up/Down/Left/Right.
         /// </summary>
-        private static InputStyle StyleOf(YargPlayer player)
-        {
-            if (player.Profile.GameMode is GameMode.FourLaneDrums or GameMode.FiveLaneDrums or GameMode.EliteDrums)
-                return InputStyle.Drums;
-
-            var controllers = player.DeviceInfo?.Controllers;
-            if (controllers != null)
-            {
-                foreach (var device in controllers)
-                {
-                    // PlasticBand's guitar classes, by name, so the plugin doesn't depend on PlasticBand's assembly.
-                    for (var type = device?.GetType(); type != null; type = type.BaseType)
-                        if (type.FullName is "PlasticBand.Devices.FiveFretGuitar" or "PlasticBand.Devices.SixFretGuitar")
-                            return InputStyle.Strum;
-                }
-            }
-            return InputStyle.Pointer;
-        }
+        private static InputStyle StyleOf(YargPlayer player) =>
+            player.Profile.GameMode is GameMode.FourLaneDrums or GameMode.FiveLaneDrums or GameMode.EliteDrums
+                ? InputStyle.Drums
+                : InputStyle.Strum;
 
         /// <summary>
         /// Takes every new menu press (and up/down repeats) from every player until <see cref="StopIntercepting"/>.

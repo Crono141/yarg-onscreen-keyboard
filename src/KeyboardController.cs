@@ -87,9 +87,6 @@ namespace YargOnscreenKeyboard
         /// <summary>The style of whoever pressed last; the overlay's hints follow it.</summary>
         private InputStyle _style = InputStyle.Strum;
 
-        /// <summary>Directions held on a pointing device (Pointer style), from press and release events.</summary>
-        private bool _up, _down, _left, _right;
-
         private void Update()
         {
             if (!_checked)
@@ -187,7 +184,6 @@ namespace YargOnscreenKeyboard
             {
                 InputStyleSetting.Strum => InputStyle.Strum,
                 InputStyleSetting.Drums => InputStyle.Drums,
-                InputStyleSetting.Pointer => InputStyle.Pointer,
                 _ => detected,
             };
         }
@@ -218,16 +214,6 @@ namespace YargOnscreenKeyboard
             {
                 // The computer keyboard (YARG's default menu keys). Its Select is Backspace: never treat it as a hold.
                 if (pressed) _lastComputerKeyboardAt = Time.unscaledTime;
-                return;
-            }
-
-            if (style == InputStyle.Pointer && TrackDirection(input, pressed))
-            {
-                if (_model != null)
-                {
-                    _style = InputStyle.Pointer;
-                    Point();
-                }
                 return;
             }
 
@@ -281,30 +267,7 @@ namespace YargOnscreenKeyboard
 
             _overlay ??= new KeyboardOverlay();
             _overlay.Show(_model, _style);
-            if (_style == InputStyle.Pointer) Point();
             Log.LogInfo($"Keyboard opened for \"{field.name}\" ({how}).");
-        }
-
-        /// <returns>True if it was a direction (now tracked).</returns>
-        private bool TrackDirection(KeyInput? input, bool pressed)
-        {
-            switch (input)
-            {
-                case KeyInput.Up: _up = pressed; return true;
-                case KeyInput.Down: _down = pressed; return true;
-                case KeyInput.Left: _left = pressed; return true;
-                case KeyInput.Right: _right = pressed; return true;
-                default: return false;
-            }
-        }
-
-        /// <summary>Pointer style: the highlight follows the held direction; neutral is the middle cell.</summary>
-        private void Point()
-        {
-            int vertical = (_down ? 1 : 0) - (_up ? 1 : 0);
-            int horizontal = (_right ? 1 : 0) - (_left ? 1 : 0);
-            _model.Point(vertical, horizontal);
-            _overlay.Render(_model, _style);
         }
 
         /// <summary>Every menu press while the keyboard is open. Returns true to keep YARG's menus from seeing it.</summary>
@@ -315,10 +278,6 @@ namespace YargOnscreenKeyboard
 
             var style = Effective(detected) ?? InputStyle.Strum;
             _style = style;
-
-            // Pointer style: directions come from the raw press/release events (see OnMenuButton), not single presses.
-            if (style == InputStyle.Pointer && input is KeyInput.Up or KeyInput.Down or KeyInput.Left or KeyInput.Right)
-                return true;
 
             if (_pending != null || _redDown) return true; // a press is still down: ignore the rest until it's decided
 
@@ -335,22 +294,10 @@ namespace YargOnscreenKeyboard
                     return true;
                 }
 
-                // Drums: the kick has no other job at the root, so there it deletes (pads can't be held for Red).
-                if (style == InputStyle.Drums && input == KeyInput.Orange && _model.View == KeyboardView.Root)
+                // A press that types a letter waits: short is lowercase, long is a capital. Drum pads can't be held,
+                // so drums type at once (and use SHIFT on the bottom row for capitals).
+                if (_model.View == KeyboardView.Group && !_model.IsOnBottomRow)
                 {
-                    AfterApply(_model.Apply(KeyInput.Select), style);
-                    return true;
-                }
-
-                if (_model.View == KeyboardView.Group)
-                {
-                    // Drums can't long-press a pad, so the kick (idle while choosing a letter) types a capital.
-                    if (style == InputStyle.Drums && input == KeyInput.Orange)
-                    {
-                        AfterApply(_model.Type(_model.Row, shifted: true), style);
-                        return true;
-                    }
-
                     int index = TypingIndex(input.Value);
                     if (style != InputStyle.Drums && index >= 0)
                     {
@@ -427,9 +374,7 @@ namespace YargOnscreenKeyboard
                     break;
                 default:
                     WriteText();
-                    // After a view change the cursor is back in the middle; a still-held direction points again.
-                    if (style == InputStyle.Pointer) Point();
-                    else _overlay.Render(_model, _style);
+                    _overlay.Render(_model, _style);
                     break;
             }
         }
