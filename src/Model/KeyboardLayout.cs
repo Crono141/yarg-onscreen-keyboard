@@ -1,0 +1,49 @@
+using System.Collections.Generic;
+
+namespace YargOnscreenKeyboard.Model
+{
+    /// <summary>
+    /// A 3x3 grid of cells. Each cell holds up to three characters, which open as a vertical list (a "group").
+    /// Rows are the strum bar's up / middle / down; columns are the Yellow / Blue / Orange frets.
+    /// </summary>
+    public sealed class KeyboardGrid
+    {
+        public const int Size = 3;
+
+        public readonly string Name;
+        private readonly string[,] _cells;
+
+        public KeyboardGrid(string name, string[,] cells)
+        {
+            Name = name;
+            _cells = cells;
+        }
+
+        /// <summary>The characters of one cell, in order. Space is a plain ' '.</summary>
+        public string Cell(int row, int column) => _cells[row, column] ?? "";
+    }
+
+    /// <summary>The grids the keyboard offers. Letters are stored lowercase; the model applies case when typing.</summary>
+    public static class KeyboardLayout
+    {
+        public static readonly KeyboardGrid Letters = new KeyboardGrid("Letters", new[,]
+        {
+            { "abc", "def", "ghi" },
+            { "jkl", "mno", "pqr" },
+            { "stu", "vwx", "yz " },
+        });
+
+        /// <summary>Digits first, then the symbols that turn up in song titles, artists and charter names.</summary>
+        public static readonly KeyboardGrid Symbols = new KeyboardGrid("Numbers & Symbols", new[,]
+        {
+            { "123", "456", "789" },
+            { "0.,", "'-&", "!?:" },
+            { "()/", "+#@", " _$" },
+        });
+
+        /// <summary>The root view's rows, top to bottom.</summary>
+        public static readonly IReadOnlyList<RootItem> Root = new[] { RootItem.Letters, RootItem.Done, RootItem.Symbols };
+    }
+
+    public enum RootItem { Letters, Done, Symbols }
+}
