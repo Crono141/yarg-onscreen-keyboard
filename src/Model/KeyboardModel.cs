@@ -60,7 +60,7 @@ namespace YargOnscreenKeyboard.Model
 
         private int _gridRow = Middle, _gridColumn = Middle;
 
-        public KeyboardModel(string initialText = "", int maxLength = 0, CaseMode caseMode = CaseMode.Words)
+        public KeyboardModel(string initialText = "", int maxLength = 0, CaseMode caseMode = CaseMode.Lower)
         {
             _original = initialText ?? "";
             _text = new StringBuilder(_original);
@@ -87,7 +87,32 @@ namespace YargOnscreenKeyboard.Model
 
         public bool IsFull => _maxLength > 0 && _text.Length >= _maxLength;
 
-        public KeyboardResult Apply(KeyInput input)
+        /// <param name="shifted">
+        /// Type a letter as a capital, whatever the case mode. The plugin sends this for a long press on guitar and
+        /// gamepad, and for the kick on drums. Only matters when the input types a character.
+        /// </param>
+        public KeyboardResult Apply(KeyInput input, bool shifted = false)
+        {
+            _shifted = shifted;
+            try { return ApplyInput(input); }
+            finally { _shifted = false; }
+        }
+
+        /// <summary>
+        /// Types the character at <paramref name="index"/> (0-2) of the open group, as if its button had been pressed
+        /// then. Used when the decision between a short and a long press comes after the highlight may have moved.
+        /// </summary>
+        public KeyboardResult Type(int index, bool shifted)
+        {
+            if (View != KeyboardView.Group) return KeyboardResult.None;
+            _shifted = shifted;
+            try { return TypeFromGroup(index); }
+            finally { _shifted = false; }
+        }
+
+        private bool _shifted;
+
+        private KeyboardResult ApplyInput(KeyInput input)
         {
             switch (input)
             {
@@ -202,6 +227,7 @@ namespace YargOnscreenKeyboard.Model
         private char ApplyCase(char c)
         {
             if (!char.IsLetter(c)) return c;
+            if (_shifted) return char.ToUpperInvariant(c);
             switch (_caseMode)
             {
                 case CaseMode.Upper:

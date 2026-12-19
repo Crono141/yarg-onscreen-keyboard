@@ -82,7 +82,7 @@ namespace YargOnscreenKeyboard.Tests
         [Fact]
         public void Types_iron_maiden_with_words_case()
         {
-            var model = new KeyboardModel();
+            var model = new KeyboardModel(caseMode: CaseMode.Words);
             Press(model, Up, Green);               // letters grid
             Press(model, Up, Orange, Orange);      // I
             Press(model, Orange, Orange);          // r
@@ -209,7 +209,7 @@ namespace YargOnscreenKeyboard.Tests
         [Fact]
         public void Words_case_capitalizes_after_a_space_only()
         {
-            var model = new KeyboardModel("ac");
+            var model = new KeyboardModel("ac", caseMode: CaseMode.Words);
             Press(model, Up, Green, Up, Yellow, Yellow); // a
             Assert.Equal("aca", model.Text);
         }

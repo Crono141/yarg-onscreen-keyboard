@@ -45,7 +45,7 @@ namespace YargOnscreenKeyboard.Tests
         public void Types_a_word_with_only_pads_and_kick()
         {
             // "Go": no cymbals, no colored inputs at all.
-            var model = new KeyboardModel();
+            var model = new KeyboardModel(caseMode: CaseMode.Words);
             Press(model, Up, Green);                         // letters
             Press(model, Up, CycleColumn, Green, Up, Green); // GHI, then G
             Press(model, Green, Down, Green);                // MNO, then o
@@ -85,7 +85,7 @@ namespace YargOnscreenKeyboard.Tests
         [Fact]
         public void Pointing_uses_only_the_vertical_direction_at_the_root_and_in_a_group()
         {
-            var model = new KeyboardModel();
+            var model = new KeyboardModel(caseMode: CaseMode.Words);
             model.Point(-1, 1);
             Assert.Equal(RootItem.Letters, KeyboardLayout.Root[model.Row]);
 
