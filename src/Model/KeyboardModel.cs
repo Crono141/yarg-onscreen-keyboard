@@ -8,7 +8,12 @@ namespace YargOnscreenKeyboard.Model
     /// logic serves guitars, gamepads and drums, with the player's own bindings. Kept separate from YARG's enum so
     /// this file has no Unity or YARG references and can be unit-tested outside the game.
     /// </summary>
-    public enum KeyInput { Up, Down, Left, Right, Green, Red, Yellow, Blue, Orange, Start, Select }
+    public enum KeyInput
+    {
+        Up, Down, Left, Right, Green, Red, Yellow, Blue, Orange, Start, Select,
+        /// <summary>Move the grid's column highlight one step right, wrapping around. The drums' kick sends this.</summary>
+        CycleColumn,
+    }
 
     public enum KeyboardView { Root, Grid, Group }
 
@@ -130,6 +135,7 @@ namespace YargOnscreenKeyboard.Model
             {
                 case KeyInput.Left: return MoveColumn(-1);
                 case KeyInput.Right: return MoveColumn(+1);
+                case KeyInput.CycleColumn: return SetColumn((_gridColumn + 1) % KeyboardGrid.Size);
                 case KeyInput.Green: return OpenGroup(_gridColumn);
                 case KeyInput.Yellow: return OpenGroup(0);
                 case KeyInput.Blue: return OpenGroup(1);
@@ -224,10 +230,28 @@ namespace YargOnscreenKeyboard.Model
             return KeyboardResult.Changed;
         }
 
-        private KeyboardResult MoveColumn(int delta)
+        private KeyboardResult MoveColumn(int delta) => SetColumn(Math.Max(0, Math.Min(Last, _gridColumn + delta)));
+
+        private KeyboardResult SetColumn(int column)
         {
-            int column = Math.Max(0, Math.Min(Last, _gridColumn + delta));
             if (column == _gridColumn) return KeyboardResult.None;
+            _gridColumn = column;
+            return KeyboardResult.Changed;
+        }
+
+        /// <summary>
+        /// Points the highlight in a direction, for gamepads and d-pads: -1/0/+1 vertically (up/none/down) and
+        /// horizontally (left/none/right), so the eight directions and the center cover the 3x3 grid. The caller sends
+        /// (0, 0) when the stick or d-pad returns to neutral, which snaps back to the middle. At the root and in a group
+        /// only the vertical direction counts.
+        /// </summary>
+        public KeyboardResult Point(int vertical, int horizontal)
+        {
+            int rows = View == KeyboardView.Group ? Group.Length : KeyboardGrid.Size;
+            int row = Math.Max(0, Math.Min(rows - 1, Middle + Math.Sign(vertical)));
+            int column = View == KeyboardView.Grid ? Middle + Math.Sign(horizontal) : _gridColumn;
+            if (row == Row && column == _gridColumn) return KeyboardResult.None;
+            Row = row;
             _gridColumn = column;
             return KeyboardResult.Changed;
         }
