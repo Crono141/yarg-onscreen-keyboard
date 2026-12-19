@@ -1,0 +1,54 @@
+// The HookTarget/HookTargets pattern is copied from Crono141/yarg-rhythmverse-browser (src/Game/HookTargets.cs),
+// same author, MIT.
+
+using System.Collections.Generic;
+
+namespace YargOnscreenKeyboard.Game
+{
+    internal enum MemberKind { Type, Field, Property, Method, Event }
+
+    /// <summary>One YARG type or member the plugin depends on. '|' in <see cref="Type"/> separates alternatives.</summary>
+    internal sealed class HookTarget
+    {
+        public readonly string Feature;
+        public readonly string Type;
+        public readonly string Member;
+        public readonly MemberKind Kind;
+
+        public HookTarget(string feature, string type, string member, MemberKind kind)
+        {
+            Feature = feature;
+            Type = type;
+            Member = member;
+            Kind = kind;
+        }
+
+        public override string ToString() => Kind == MemberKind.Type ? Type : $"{Type}.{Member}";
+    }
+
+    /// <summary>
+    /// Every YARG internal the keyboard uses. Checked in game at startup (<see cref="HookChecker"/>) and offline
+    /// against an install's DLLs (tools/HookAudit). If any is missing, the keyboard stays off and the log says why.
+    /// </summary>
+    internal static class HookTargets
+    {
+        public const string Keyboard = "Keyboard";
+
+        private const string Nav = "YARG.Menu.Navigation.";
+
+        public static readonly IReadOnlyList<HookTarget> All = new[]
+        {
+            // Raw menu input with press and release, for "hold Select" (player is null for the computer keyboard).
+            new HookTarget(Keyboard, "YARG.Input.InputManager", "MenuInput", MemberKind.Event),
+            new HookTarget(Keyboard, "YARG.Core.Input.GameInput", "Action", MemberKind.Field),
+            new HookTarget(Keyboard, "YARG.Core.Input.GameInput", "Button", MemberKind.Field),
+            // Taking every menu press while the keyboard is open (nightly only; stable has no interceptors).
+            new HookTarget(Keyboard, Nav + "Navigator", "AddInputInterceptor", MemberKind.Method),
+            new HookTarget(Keyboard, Nav + "Navigator", "RemoveInputInterceptor", MemberKind.Method),
+            new HookTarget(Keyboard, Nav + "NavigationContext", "Action", MemberKind.Field),
+            new HookTarget(Keyboard, Nav + "NavigationContext", "Player", MemberKind.Field),
+            // Finding the music library's search box when it isn't focused.
+            new HookTarget(Keyboard, "YARG.Menu.MusicLibrary.SongSearchingField", "_searchField", MemberKind.Field),
+        };
+    }
+}
