@@ -35,7 +35,10 @@ namespace YargOnscreenKeyboard.UI
             new Color(1f, 0.5f, 0.05f, 1f),
         };
 
-        private static readonly string[] RootLabels = { "LETTERS", "DONE", "NUMBERS & SYMBOLS" };
+        private static readonly string[] RootLabels = { "LETTERS", "CLEAR", "NUMBERS & SYMBOLS" };
+
+        /// <summary>Height of the fret-color stripe at the foot of each bottom-row cell.</summary>
+        private const float StripeHeight = 6;
         private static readonly Color ShiftOnColor = new Color(0.35f, 0.6f, 1f, 1f);
         private const int Rows = KeyboardModel.BottomRow + 1;
 
@@ -96,6 +99,7 @@ namespace YargOnscreenKeyboard.UI
                     _cells[r, c] = NewImage("Cell", _rows[r].transform, CellColor);
                     Widen(_cells[r, c].gameObject);
                     _labels[r, c] = NewLabel(_cells[r, c].transform, bottom ? 32 : 44, TextAlignmentOptions.Center);
+                    if (bottom) AddStripe(_cells[r, c].transform, FretColors[c]);
                 }
             }
 
@@ -118,21 +122,23 @@ namespace YargOnscreenKeyboard.UI
         public void Render(KeyboardModel model, InputStyle style)
         {
             _text.text = model.Text + "_";
-            _header.SetActive(model.View == KeyboardView.Grid);
+            // The color header sits over views whose cells line up with Yellow / Blue / Orange.
+            _header.SetActive(model.View != KeyboardView.Root);
 
             RenderBottomRow(model);
             for (int r = 0; r < KeyboardModel.BottomRow; r++)
             {
-                bool rowVisible = model.View != KeyboardView.Group || r < model.Group.Length;
+                // A group is one row: its characters side by side, on the middle row.
+                bool rowVisible = model.View != KeyboardView.Group || r == 1;
                 _rows[r].SetActive(rowVisible);
                 if (!rowVisible) continue;
 
                 bool rowSelected = r == model.Row;
-                _markers[r].color = model.View == KeyboardView.Group ? FretColors[r] : rowSelected ? Color.white : MarkerColor;
+                _markers[r].color = rowSelected ? Color.white : MarkerColor;
 
                 for (int c = 0; c < 3; c++)
                 {
-                    bool singleColumn = model.View != KeyboardView.Grid;
+                    bool singleColumn = model.View == KeyboardView.Root;
                     bool visible = !singleColumn || c == 0;
                     _cells[r, c].gameObject.SetActive(visible);
                     if (!visible) continue;
@@ -174,16 +180,16 @@ namespace YargOnscreenKeyboard.UI
             {
                 return view switch
                 {
-                    KeyboardView.Root => "Yellow / Blue pad: move     Green: choose     Red: cancel     Bottom row: space, delete, shift",
-                    KeyboardView.Grid => "Yellow / Blue pad: row     Kick: column     Green: open     Red, then Green: done",
-                    _ => "Yellow / Blue pad: move     Green: type     Red: back",
+                    KeyboardView.Root => "Yellow / Blue pad: move     Green: choose     Red: close (keeps the text)",
+                    KeyboardView.Grid => "Yellow / Blue pad: row     Kick: column     Green: open     Red: back",
+                    _ => "Kick: next letter     Green: type     Blue pad: space / delete / shift     Red: back",
                 };
             }
             return view switch
             {
-                KeyboardView.Root => "Up / Down: move     Green: choose     Red: cancel     Bottom row: space, delete, shift",
-                KeyboardView.Grid => "Up / Down: row     Yellow / Blue / Orange, or Left / Right + Green: open     Red, then Green: done",
-                _ => "Up / Down + Green, or Yellow / Blue / Orange: type (hold for a capital)     Red: back     Hold Red: delete",
+                KeyboardView.Root => "Up / Down: move     Green: choose     Red: close (keeps the text)     Hold Red: delete",
+                KeyboardView.Grid => "Up / Down: row     Yellow / Blue / Orange, or Left / Right + Green: open     Red: back",
+                _ => "Yellow / Blue / Orange, or Left / Right + Green: type (hold for a capital)     Down: space / delete / shift     Red: back",
             };
         }
 
@@ -196,7 +202,7 @@ namespace YargOnscreenKeyboard.UI
                 case KeyboardView.Grid:
                     return string.Join(" ", model.Grid.Cell(row, column).Select(Display));
                 default:
-                    return Display(model.Group[row]);
+                    return column < model.Group.Length ? Display(model.Group[column]) : "";
             }
         }
 
@@ -246,6 +252,18 @@ namespace YargOnscreenKeyboard.UI
             label.overflowMode = TextOverflowModes.Ellipsis;
             label.raycastTarget = false;
             return label;
+        }
+
+        /// <summary>A thin bar of a fret color along the foot of a cell: which colored button picks it.</summary>
+        private static void AddStripe(Transform cell, Color color)
+        {
+            var stripe = NewImage("Stripe", cell, color);
+            var rect = (RectTransform) stripe.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.right;
+            rect.pivot = new Vector2(0.5f, 0f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = new Vector2(0f, StripeHeight);
         }
 
         private static GameObject NewRow(string name, Transform parent, float height, float spacing)

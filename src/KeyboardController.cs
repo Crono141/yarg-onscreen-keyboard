@@ -80,7 +80,6 @@ namespace YargOnscreenKeyboard
 
         private KeyboardModel _model;
         private TMP_InputField _field;
-        private string _original;
         private KeyboardOverlay _overlay;
         private Keyboard _textInputSource;
 
@@ -246,8 +245,7 @@ namespace YargOnscreenKeyboard
         private void TryOpen(TMP_InputField field, string how)
         {
             _field = field;
-            _original = field.text ?? "";
-            _model = new KeyboardModel(_original, field.characterLimit, AutoCapitalize.Value ? CaseMode.Words : CaseMode.Lower);
+            _model = new KeyboardModel(field.text ?? "", field.characterLimit, AutoCapitalize.Value ? CaseMode.Words : CaseMode.Lower);
             _pending = null;
             _redDown = false;
 
@@ -319,7 +317,7 @@ namespace YargOnscreenKeyboard
         /// <summary>In a group: which character a button types (Green the highlighted one, the colors by position), else -1.</summary>
         private int TypingIndex(KeyInput input) => input switch
         {
-            KeyInput.Green => _model.Row,
+            KeyInput.Green => _model.Column, // a group's characters are side by side
             KeyInput.Yellow => 0,
             KeyInput.Blue => 1,
             KeyInput.Orange => 2,
@@ -364,13 +362,10 @@ namespace YargOnscreenKeyboard
             switch (result)
             {
                 case KeyboardResult.Done:
+                    // Closing always keeps the text: on a search box that's the filter the player just typed.
                     WriteText();
                     _field.onEndEdit?.Invoke(_field.text);
-                    Close("done");
-                    break;
-                case KeyboardResult.Cancelled:
-                    _field.text = _original;
-                    Close("cancelled");
+                    Close("closed, text kept");
                     break;
                 default:
                     WriteText();
