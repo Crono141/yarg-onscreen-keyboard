@@ -12,7 +12,7 @@ A BepInEx 5 plugin that lets you type in [YARG](https://github.com/YARC-Official
 
 Strum (or d-pad, or the yellow/blue drum pads) picks a row. A colored fret (Yellow / Blue / Orange, or the yellow cymbal / blue cymbal / kick on drums) opens that cell, and strum + Green picks the character. Red goes back (Red + Green finishes, Red twice cancels) and Select deletes. Hold Select to open the keyboard on a screen with a text field. The full design is in [docs/DESIGN.md](docs/DESIGN.md).
 
-**Status: stage K0, passed on nightly b4509.** The typing logic is done and tested; the plugin loads but doesn't show a keyboard in game yet (stage K1).
+**Status: stage K1, built and waiting for its first in-game test.** Hold Select (star power) in the music library to open the keyboard over the search box, and type with the guitar. The song list filters as you type.
 
 ## Written with AI
 
@@ -24,7 +24,7 @@ This plugin was written with Claude (Anthropic's AI) for Crono141's own use, and
 2. Put `YargOnscreenKeyboard.dll` in `<YARG folder>/BepInEx/plugins/YargOnscreenKeyboard/`.
 3. The YARC Launcher removes BepInEx and all plugins whenever it updates YARG, so repeat both steps after an update.
 
-Built for nightly YARG first; it also builds against stable v0.15.0.
+**Needs a recent nightly YARG** (late 2026 on): the keyboard takes button presses through YARG's input interceptors, which stable v0.15.0 doesn't have. On stable the plugin loads, logs why, and stays off.
 
 ## Build and test
 
@@ -40,7 +40,11 @@ dotnet build src -c Release
 dotnet test tests
 ```
 
-The tests cover the typing logic only (`src/Model/`), which has no Unity or YARG references.
+The tests cover the typing logic only (`src/Model/`), which has no Unity or YARG references. To check a YARG build for everything the plugin uses, without starting the game:
+
+```bash
+dotnet run --project tools/HookAudit -- "<YARG folder>/YARG_Data/Managed"
+```
 
 ## Credits
 

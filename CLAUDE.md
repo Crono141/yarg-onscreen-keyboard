@@ -1,16 +1,24 @@
 # YARG On-Screen Keyboard
 
-BepInEx 5 plugin (`netstandard2.1`) that opens an on-screen keyboard over any focused text field in YARG, driven by guitar, drums or gamepad through YARG's menu actions. **Nightly YARG is the main target**; keep stable building from the same DLL while that's cheap. Design and stages: `docs/DESIGN.md`. Sister project: Crono141/yarg-rhythmverse-browser (same author; its `docs/HOOKS.md` documents YARG's menus, navigation and text input in depth).
+BepInEx 5 plugin (`netstandard2.1`) that opens an on-screen keyboard over any focused text field in YARG, driven by guitar, drums or gamepad through YARG's menu actions. **Nightly YARG only** (late 2026 on): it relies on `Navigator.AddInputInterceptor`, which stable v0.15.0 lacks. On stable the startup hook check switches it off. Design and stages: `docs/DESIGN.md`. Sister project: Crono141/yarg-rhythmverse-browser (same author; its `docs/HOOKS.md` documents YARG's menus, navigation and text input in depth).
 
 ## Build and test
 
 ```bash
 dotnet build src -c Release   # needs local.props (copy local.props.example)
 dotnet test tests             # the Unity-free typing logic
+dotnet run --project tools/HookAudit -- "<YARG>/YARG_Data/Managed"   # every YARG internal used, offline
 ```
 
 - The build compiles against an installed YARG's `YARG_Data/Managed`, never YARG's source. Never commit those DLLs; every reference is `Private="false"`. `BepInExCoreDir` builds without `nuget.bepinex.dev`.
 - There's no YARG in CI or the cloud sandbox: in-game behavior is checked by Crono141 at each stage's check.
+
+## Layout
+
+- `src/Model/`: the typing logic (no Unity or YARG references), unit-tested in `tests/`.
+- `src/Game/`: everything that touches YARG. `YargBridge` (all YARG calls, `NoInlining`), `HookTargets` / `HookChecker`.
+- `src/UI/KeyboardOverlay.cs`: the on-screen panel, its own canvas built in code, YARG's font borrowed.
+- `src/KeyboardController.cs`: hold-Select detection, choosing the text field, routing presses, writing the text back.
 
 ## Rules
 
