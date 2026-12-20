@@ -13,7 +13,7 @@ A BepInEx 5 plugin that lets you type in [YARG](https://github.com/YARC-Official
 
 Strum, the d-pad or stick (or the yellow and blue pads on drums) moves the highlight; a colored fret or Green opens a cell, then Green picks the character. On drums, which have no left/right, the kick moves between columns. Every screen has a bottom row with **space, delete and shift**. A quick press types a lowercase letter; hold it for a capital (or use shift). Red goes back, and on the first screen closes the keyboard, keeping what you typed. CLEAR empties the field. Your own YARG menu bindings decide which button does what.
 
-**Status: stage K2 (version 0.6.0).** Guitar and gamepad typing work on nightly; drums are built but not yet tested. Click a text field (such as the music library's search box), or hold Select (star power) on a screen with one, and the keyboard opens over it. The song list filters as you type. If you start typing on a computer keyboard instead, the keyboard gets out of the way.
+**Status: version 0.8.0.** Guitar and gamepad typing work on nightly; drums are built but not yet tested. Click a text field (such as the music library's search box), or hold Select (star power) on a screen with one, and the keyboard opens over it. The song list filters as you type. If you start typing on a computer keyboard instead, the keyboard gets out of the way.
 
 Settings are in `BepInEx/config/dev.yargonscreenkeyboard.cfg` (created on first start): whether focusing a text field opens it, which held button opens it (Select, Start, Yellow, Blue, Orange or None), how long to hold, and the input style (Auto goes by each profile's instrument: drums, or everything else).
 
@@ -23,15 +23,22 @@ This plugin was written with Claude (Anthropic's AI) for Crono141's own use, and
 
 ## Install
 
-**Windows:** unzip `YargOnscreenKeyboard-Windows.zip`, close YARG, and double-click `Install YARG On-Screen Keyboard.bat`. It finds your YARC Launcher installs, asks which one, installs BepInEx 5.4.23.6 if it's missing (checksum-verified), and copies the plugin. Run it again after every YARG update. To build that zip: `dotnet build src -c Release`, then `installer/package.sh`.
+Get the release zip (`YargOnscreenKeyboard-<version>.zip`), unzip it and **close YARG**.
 
-**By hand (Linux, or anywhere):**
+- **Windows:** double-click `Install YARG On-Screen Keyboard.bat`. Then start YARG from the YARC Launcher as usual.
+- **Linux:** open a terminal in the unzipped folder and run `bash install.sh` (needs `unzip`, and `curl` or `wget`). Then start YARG from the new **"YARG (with plugins)"** app shortcut: the launcher's Play button starts YARG without BepInEx on Linux. On Bazzite or SteamOS Game Mode, add that shortcut to Steam as a non-Steam game. `install.sh` also handles `YARG.exe` under Wine or Proton (start it with `WINEDLLOVERRIDES="winhttp=n,b"`).
 
+The installer finds your YARC Launcher installs (it asks which one if there are several), installs BepInEx 5.4.23.6 if it's missing (checksum-verified), and copies the plugin.
 
-1. Install BepInEx 5.4.23.6 (Mono build) into your YARG folder ([BepInEx releases](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)). On Linux, set `executable_name="YARG.x86_64"` in `run_bepinex.sh` and start YARG through that script, since the YARC Launcher's Play button starts YARG without BepInEx.
-   On Windows, extract `BepInEx_win_x64_5.4.23.6.zip` next to `YARG.exe` instead; the launcher's Play button then works with BepInEx.
-2. Put `YargOnscreenKeyboard.dll` in `<YARG folder>/BepInEx/plugins/YargOnscreenKeyboard/`. The same DLL works on Linux and Windows.
-3. The YARC Launcher removes BepInEx and all plugins whenever it updates YARG, so repeat both steps after an update.
+**After a YARG update:** the launcher replaces the YARG folder, which removes BepInEx and every plugin and their settings. The installer offers to put everything back automatically (Windows: a hidden watcher started at logon; Linux: a systemd user service and the app shortcut), from a copy it keeps of each install's `BepInEx/plugins` and `BepInEx/config`. Otherwise, run it again.
+
+**With YARG Song Browser:** both plugins ship the same installer ([Crono141/yarg-rhythmverse-browser](https://github.com/Crono141/yarg-rhythmverse-browser)). Installing both shares one kept copy (`%LOCALAPPDATA%\YargPlugins` or `~/.local/share/YargPlugins`), one auto-reinstall and one app shortcut, which bring both back.
+
+**Remove:** `powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall` (Windows) or `bash install.sh --uninstall` (Linux), from the unzipped release. That removes the keyboard only; BepInEx and other plugins stay. To turn off only the auto-reinstall: `-RemoveAutoReinstall` or `--remove-auto-reinstall`.
+
+**Build the zip:** `dotnet build src -c Release`, then `installer/package.sh`.
+
+**By hand:** install BepInEx 5.4.23.6 (Mono build) into your YARG folder ([BepInEx releases](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)); on Linux set `executable_name="YARG.x86_64"` in `run_bepinex.sh` and start YARG through that script. Put `YargOnscreenKeyboard.dll` in `<YARG folder>/BepInEx/plugins/YargOnscreenKeyboard/`. The same DLL works on Linux and Windows.
 
 **Needs a recent nightly YARG** (late 2026 on): the keyboard takes button presses through YARG's input interceptors, which stable v0.15.0 doesn't have. On stable the plugin loads, logs why, and stays off.
 

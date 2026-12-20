@@ -15,7 +15,7 @@ Used in:
 
 <https://github.com/Johnnycyan/YargNetplay>, MIT license.
 
-Used in `installer/install.ps1`: finding YARC Launcher installs (including a moved download location) and the pinned, checksum-verified BepInEx download, adapted from YargNetplay's `installer/install.ps1`.
+Used in `installer/install.ps1` and `installer/install.sh` (the same installers as YARG Song Browser's): finding YARC Launcher installs, the pinned, checksum-verified BepInEx download, the Linux app shortcut, and the auto-reinstall (a scheduled task running a `FileSystemWatcher` on Windows, systemd user units on Linux), adapted from YargNetplay's `installer/install.ps1` and `installer/install.sh`.
 
 ```
 MIT License
