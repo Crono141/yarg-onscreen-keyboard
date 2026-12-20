@@ -40,6 +40,9 @@ namespace YargOnscreenKeyboard.Game
         /// <summary>YARG's button glyphs on the hint line. Without them the hint line names the buttons in words.</summary>
         public const string Glyphs = "Glyphs";
 
+        /// <summary>Keeping the search box dimmed while the keyboard types into it. Without it the dimming goes off.</summary>
+        public const string SearchLook = "SearchLook";
+
         /// <summary>Telling a gamepad from a guitar, for the hints. Without it gamepads get the guitar hints.</summary>
         public const string Gamepad = "Gamepad";
 
@@ -72,6 +75,10 @@ namespace YargOnscreenKeyboard.Game
             new HookTarget(Glyphs, "YARG.Menu.Data.NavigationIcons", "GetIcon", MemberKind.Method),
             new HookTarget(Glyphs, "YARG.Menu.Data.NavigationIcons", "HasIcon", MemberKind.Method),
             new HookTarget(Glyphs, "YARG.Menu.Persistent.HelpBarButton", "_verticalDirectionalIcon", MemberKind.Field),
+            // The search box's focused look: the screen dimmed around it and its border.
+            new HookTarget(SearchLook, "YARG.Menu.MusicLibrary.SongSearchingField", "_searchField", MemberKind.Field),
+            new HookTarget(SearchLook, "YARG.Menu.MusicLibrary.SongSearchingField", "_focusBorder", MemberKind.Field),
+            new HookTarget(SearchLook, "YARG.Menu.MusicLibrary.SongSearchingField", "_focusBackground", MemberKind.Field),
             // Which players use a gamepad, for the hint line.
             new HookTarget(Gamepad, "YARG.Player.YargPlayer", "DeviceInfo", MemberKind.Property),
             new HookTarget(Gamepad, "YARG.Input.PlayerDeviceInfo", "Controllers", MemberKind.Property),

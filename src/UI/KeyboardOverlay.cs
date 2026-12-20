@@ -15,7 +15,7 @@ namespace YargOnscreenKeyboard.UI
     internal sealed class KeyboardOverlay
     {
         private const float ReferenceWidth = 1920, ReferenceHeight = 1080;
-        private const float PanelWidth = 980, RowHeight = 96, BottomRowHeight = 72;
+        private const float PanelWidth = 980, RowHeight = 96, BottomRowHeight = 72, TopOffset = 215;
 
         private static readonly Color PanelColor = new Color(0.05f, 0.05f, 0.08f, 0.96f);
         private static readonly Color TextBoxColor = new Color(0.11f, 0.12f, 0.16f, 1f);
@@ -66,7 +66,7 @@ namespace YargOnscreenKeyboard.UI
         private readonly TextMeshProUGUI[,] _labels = new TextMeshProUGUI[Rows, 3];
         private readonly Image[,] _fades = new Image[Rows, 3];
         private readonly Transform _hintRow;
-        private (KeyboardView, HintKind, bool)? _hintShown;
+        private (KeyboardView, HintKind, bool, bool)? _hintShown;
         private readonly Image[] _headerFrets = new Image[3];
         private readonly Image[] _stripes = new Image[3];
         private TMP_FontAsset _font;
@@ -85,9 +85,11 @@ namespace YargOnscreenKeyboard.UI
 
             var panel = NewImage("Panel", _root.transform, PanelColor);
             var panelRect = (RectTransform) panel.transform;
-            panelRect.anchorMin = panelRect.anchorMax = new Vector2(0.5f, 0f);
-            panelRect.pivot = new Vector2(0.5f, 0f);
-            panelRect.anchoredPosition = new Vector2(0f, 36f);
+            // Just under the music library's header (Crono141, 2026-12-20): at the foot of the screen it covered YARG's
+            // help bar and the players' strip.
+            panelRect.anchorMin = panelRect.anchorMax = new Vector2(0.5f, 1f);
+            panelRect.pivot = new Vector2(0.5f, 1f);
+            panelRect.anchoredPosition = new Vector2(0f, -TopOffset);
             panelRect.sizeDelta = new Vector2(PanelWidth, 0f);
             var fitter = panel.gameObject.AddComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -176,7 +178,7 @@ namespace YargOnscreenKeyboard.UI
                 }
             }
 
-            ShowHints(model.View, hints);
+            ShowHints(model.View, hints, model.IsOnBottomRow);
         }
 
         /// <summary>A cell at rest is a flat color; the highlighted one is the song list's selected-row look.</summary>
@@ -204,9 +206,9 @@ namespace YargOnscreenKeyboard.UI
                 Paint(r, c, cellSelected, shiftOn ? ShiftOnColor : rowSelected ? RowColor : CellColor);
                 _labels[r, c].text = (BottomKey) c switch
                 {
-                    BottomKey.Space => "space",
-                    BottomKey.Delete => "delete",
-                    _ => model.ShiftArmed ? "SHIFT on" : "shift",
+                    BottomKey.Space => "Space",
+                    BottomKey.Delete => "Delete",
+                    _ => model.ShiftArmed ? "Shift On" : "Shift",
                 };
             }
         }
@@ -215,9 +217,9 @@ namespace YargOnscreenKeyboard.UI
         /// The hint line, like YARG's help bar: each instruction is YARG's glyphs for its buttons (colored like the help
         /// bar's) and a label in capitals. A glyph YARG doesn't have becomes the button's name. Rebuilt only when it changes.
         /// </summary>
-        private void ShowHints(KeyboardView view, HintKind kind)
+        private void ShowHints(KeyboardView view, HintKind kind, bool onBottomRow)
         {
-            var key = (view, kind, YargLook.ReadGlyphs);
+            var key = (view, kind, onBottomRow, YargLook.ReadGlyphs);
             if (_hintShown == key) return;
             _hintShown = key;
 
@@ -228,7 +230,7 @@ namespace YargOnscreenKeyboard.UI
                 Object.Destroy(old);
             }
 
-            foreach (var hint in Hints.For(view, kind))
+            foreach (var hint in Hints.For(view, kind, onBottomRow))
             {
                 var item = NewRow("Hint", _hintRow, GlyphHeight, 8);
                 item.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;

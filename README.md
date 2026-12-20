@@ -21,7 +21,7 @@ On the first screen, **Yellow opens the letters (ABCDEF), Blue is CLEAR and Oran
 
 **With more than one player,** the keyboard belongs to whoever opened it (by holding Select, or, after a mouse click, the first player to press a button on it). Other players' buttons do nothing until it closes, so nobody else can type or back out of it by accident. A computer keyboard always works. To let everyone drive it, set `OnlyWhoOpenedIt = false` under `[Input]` in `BepInEx/config/dev.yargonscreenkeyboard.cfg`.
 
-**Status: version 0.11.2.** Guitar and gamepad typing work on nightly; drums are built but not yet tested. Click a text field (such as the music library's search box), or hold Select (star power) on a screen with one, and the keyboard opens over it. The song list filters as you type. If you start typing on a computer keyboard instead, the keyboard gets out of the way.
+**Status: version 0.12.0.** Guitar and gamepad typing work on nightly; drums are built but not yet tested. Click a text field (such as the music library's search box), or hold Select (star power) on a screen with one, and the keyboard opens just under the page's header, with the rest of the screen dimmed like YARG does while you type. The song list filters as you type. If you start typing on a computer keyboard instead, the keyboard gets out of the way.
 
 Settings are in `BepInEx/config/dev.yargonscreenkeyboard.cfg` (created on first start): whether focusing a text field opens it, which held button opens it (Select, Start, Yellow, Blue, Orange or None), how long to hold, and the input style (Auto goes by each profile's instrument: drums, or everything else).
 

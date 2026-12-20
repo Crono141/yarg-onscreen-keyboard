@@ -93,6 +93,9 @@ namespace YargOnscreenKeyboard
         /// <summary>Whether gamepads can be told from guitars in this YARG build (the startup hook check).</summary>
         private bool _knowGamepads;
 
+        /// <summary>Whether the search box's focused look can be kept on in this YARG build (the startup hook check).</summary>
+        private bool _searchLook;
+
         /// <summary>
         /// The player the keyboard belongs to while it's open: who held the button to open it, or, if it opened on
         /// focus (a mouse click, a dialog), the first player to press a button on it. Null until then. Other players'
@@ -119,7 +122,11 @@ namespace YargOnscreenKeyboard
                 {
                     if (_field == null || !_field.isActiveAndEnabled) Close("the text field went away");
                     else if (YargBridge.MenuInputBlocked()) Close("YARG stopped taking menu input (a dialog or the folder picker opened)");
-                    else if (_field.isFocused) Unfocus(_field); // clicked again: YARG would block menu input
+                    else if (_field.isFocused)
+                    {
+                        Unfocus(_field); // clicked again: YARG would block menu input
+                        SearchLook(true); // and YARG undims the screen when the search box loses focus
+                    }
                     else if (_pending != null && Time.unscaledTime - _pending.At >= CapitalHoldSeconds.Value)
                         ResolvePending(shifted: true); // still held: a capital, typed now so the player sees it
                     else if (_redDown) UpdateRedHold();
@@ -205,6 +212,9 @@ namespace YargOnscreenKeyboard
             YargLook.ReadGlyphs = hooks.IsFeatureAvailable(HookTargets.Glyphs);
             if (!YargLook.ReadGlyphs)
                 Log.LogWarning("Can't read YARG's button glyphs in this build; the hints name the buttons instead.");
+            _searchLook = hooks.IsFeatureAvailable(HookTargets.SearchLook);
+            if (!_searchLook)
+                Log.LogWarning("Can't keep the search box's focused look in this build; the screen undims while typing.");
             _knowGamepads = hooks.IsFeatureAvailable(HookTargets.Gamepad);
             if (!_knowGamepads)
                 Log.LogWarning("Can't tell gamepads from guitars in this build; gamepads get the guitar hints.");
@@ -315,6 +325,7 @@ namespace YargOnscreenKeyboard
             _redDown = false;
 
             Unfocus(field);
+            SearchLook(true);
 
             if (!YargBridge.StartIntercepting(OnPress))
             {
@@ -380,7 +391,7 @@ namespace YargOnscreenKeyboard
                     }
                 }
 
-                var key = style == InputStyle.Drums && input == KeyInput.Orange ? KeyInput.CycleColumn : input.Value;
+                var key = style == InputStyle.Drums ? Hints.ForDrums(input.Value) : input.Value;
                 AfterApply(_model.Apply(key), style);
             }
             catch (Exception e)
@@ -505,6 +516,25 @@ namespace YargOnscreenKeyboard
             if (_field != null && _model != null && _field.text != _model.Text) _field.text = _model.Text;
         }
 
+        /// <summary>
+        /// Keeps the music library's search box looking focused (the screen dimmed around it) while the keyboard types
+        /// into it, though the keyboard has taken its focus away. Without this, a click on the box dimmed and undimmed
+        /// the screen twice (Crono141, 2026-12-20). Fails soft.
+        /// </summary>
+        private void SearchLook(bool focused)
+        {
+            if (!_searchLook || _field == null) return;
+            try
+            {
+                YargBridge.SetSearchFocusLook(_field, focused);
+            }
+            catch (Exception e)
+            {
+                _searchLook = false;
+                Log.LogWarning($"Couldn't keep the search box's focused look; the screen undims while typing: {e.Message}");
+            }
+        }
+
         private void Close(string reason)
         {
             YargBridge.StopIntercepting();
@@ -514,6 +544,7 @@ namespace YargOnscreenKeyboard
                 _textInputSource = null;
             }
             _overlay?.Hide();
+            if (_field != null) SearchLook(_field.isFocused);
             _pending = null;
             _redDown = false;
             _model = null;

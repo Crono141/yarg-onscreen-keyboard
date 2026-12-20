@@ -210,25 +210,22 @@ namespace YargOnscreenKeyboard.Game
         }
 
         /// <summary>
-        /// Whether a player plays with a gamepad: every controller on their profile is one YARG files as a gamepad
-        /// (YARG's own <c>LayoutHelper.GetFamily</c>, which goes by the device layout). A guitar, drum kit, keyboard or
-        /// MIDI device on the profile makes it false; so does no controller at all.
+        /// Whether a player gets the gamepad's hints: unless a controller on their profile is an instrument (YARG's own
+        /// <c>LayoutHelper.GetFamily</c>, which goes by the device layout). Controllers that only show up as generic
+        /// joysticks count as gamepads.
         /// </summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static bool PlaysWithGamepad(object player)
         {
-            if (!(player is YargPlayer yargPlayer)) return false;
+            if (!(player is YargPlayer yargPlayer)) return true;
             var controllers = yargPlayer.DeviceInfo?.Controllers;
-            if (controllers == null) return false;
-            bool gamepad = false;
+            if (controllers == null) return true;
             foreach (var device in controllers)
             {
                 if (device == null) continue;
                 switch (device.GetFamily())
                 {
                     case ControllerFamily.Gamepad:
-                        gamepad = true;
-                        break;
                     case ControllerFamily.ComputerKeyboard:
                     case ControllerFamily.Mouse:
                     case ControllerFamily.Other:
@@ -237,7 +234,31 @@ namespace YargOnscreenKeyboard.Game
                         return false; // an instrument
                 }
             }
-            return gamepad;
+            return true;
+        }
+
+        private static AccessTools.FieldRef<SongSearchingField, GameObject> _focusBorder;
+        private static AccessTools.FieldRef<SongSearchingField, UnityEngine.UI.Image> _focusBackground;
+
+        /// <summary>
+        /// Gives the music library's search box its focused look (the screen dimmed around it, and its border) or takes
+        /// it away. YARG shows it while the box has focus; the keyboard has to take the focus away so menu input keeps
+        /// coming, and keeps the look on while it types. Does nothing for any other field.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void SetSearchFocusLook(TMP_InputField field, bool focused)
+        {
+            if (field == null) return;
+            var search = field.GetComponentInParent<SongSearchingField>(true);
+            if (search == null) return;
+            _searchField ??= AccessTools.FieldRefAccess<SongSearchingField, TMP_InputField>("_searchField");
+            if (_searchField(search) != field) return;
+            _focusBorder ??= AccessTools.FieldRefAccess<SongSearchingField, GameObject>("_focusBorder");
+            _focusBackground ??= AccessTools.FieldRefAccess<SongSearchingField, UnityEngine.UI.Image>("_focusBackground");
+            var border = _focusBorder(search);
+            if (border != null && border.activeSelf != focused) border.SetActive(focused);
+            var background = _focusBackground(search);
+            if (background != null && background.enabled != focused) background.enabled = focused;
         }
 
         /// <summary>The music library's search box, if the library is on screen.</summary>
