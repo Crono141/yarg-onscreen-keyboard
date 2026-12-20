@@ -35,7 +35,11 @@ namespace YargOnscreenKeyboard.UI
             new Color(1f, 0.5f, 0.05f, 1f),
         };
 
-        private static readonly string[] RootLabels = { "LETTERS", "CLEAR", "NUMBERS & SYMBOLS" };
+        /// <summary>
+        /// The first screen's cells: what each opens, shown by example rather than named (Crono141, 2026-12-20:
+        /// "NUMBERS &amp; SYMBOLS" didn't fit a third of the row).
+        /// </summary>
+        private static readonly string[] RootLabels = { "ABCDEF", "CLEAR", "123!@#" };
 
         /// <summary>Height of the fret-color stripe at the foot of each bottom-row cell.</summary>
         private const float StripeHeight = 6;
@@ -139,7 +143,7 @@ namespace YargOnscreenKeyboard.UI
                 for (int c = 0; c < 3; c++)
                 {
                     _cells[r, c].gameObject.SetActive(true);
-                    // "NUMBERS & SYMBOLS" is long for a third of the row: the root's labels may wrap onto two lines.
+                    // The root's labels may wrap onto two lines if a font draws them wider than a third of the row.
                     _labels[r, c].textWrappingMode = model.View == KeyboardView.Root ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
 
                     bool cellSelected = rowSelected && c == model.Column;

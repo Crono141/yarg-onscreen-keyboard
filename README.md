@@ -6,7 +6,7 @@ A BepInEx 5 plugin that lets you type in [YARG](https://github.com/YARC-Official
  FIRST SCREEN                           LETTERS                         GROUP (MNO)
  Yellow    Blue    Orange               Yellow  Blue   Orange           Yellow Blue Orange
                                         [abc]   [def]  [ghi]
- [LETTERS] [CLEAR] [NUMBERS & SYMBOLS]  [jkl]   [mno]  [pqr]     ->     [m]   [n]   [o]
+ [ABCDEF]  [CLEAR]  [123!@#]            [jkl]   [mno]  [pqr]     ->     [m]   [n]   [o]
                                         [stu]   [vwx]  [yz ]
  [space]   [delete] [shift]             [space] [delete] [shift]        [space] [delete] [shift]
 ```
@@ -21,9 +21,9 @@ A BepInEx 5 plugin that lets you type in [YARG](https://github.com/YARC-Official
 
 </details>
 
-On the first screen, **Yellow opens LETTERS, Blue is CLEAR and Orange opens NUMBERS & SYMBOLS**, so a guitar player's hand stays on those three frets from the start. In the grid, strum, the d-pad or stick (or the yellow and blue pads on drums) moves the row; a colored fret (or Left/Right and Green) opens a cell, then a colored fret picks the character. On drums, which have no left/right, the kick moves between columns. Every screen has a bottom row with **space, delete and shift**. A quick press types a lowercase letter; hold it for a capital (or use shift). Red goes back, and on the first screen closes the keyboard, keeping what you typed. CLEAR empties the field. Your own YARG menu bindings decide which button does what.
+On the first screen, **Yellow opens the letters (ABCDEF), Blue is CLEAR and Orange opens numbers and symbols (123!@#)**, so a guitar player's hand stays on those three frets from the start. In the grid, strum, the d-pad or stick (or the yellow and blue pads on drums) moves the row; a colored fret (or Left/Right and Green) opens a cell, then a colored fret picks the character. On drums, which have no left/right, the kick moves between columns. Every screen has a bottom row with **space, delete and shift**. A quick press types a lowercase letter; hold it for a capital (or use shift). Red goes back, and on the first screen closes the keyboard, keeping what you typed. CLEAR empties the field. Your own YARG menu bindings decide which button does what.
 
-**Status: version 0.9.0.** Guitar and gamepad typing work on nightly; drums are built but not yet tested. Click a text field (such as the music library's search box), or hold Select (star power) on a screen with one, and the keyboard opens over it. The song list filters as you type. If you start typing on a computer keyboard instead, the keyboard gets out of the way.
+**Status: version 0.9.1.** Guitar and gamepad typing work on nightly; drums are built but not yet tested. Click a text field (such as the music library's search box), or hold Select (star power) on a screen with one, and the keyboard opens over it. The song list filters as you type. If you start typing on a computer keyboard instead, the keyboard gets out of the way.
 
 Settings are in `BepInEx/config/dev.yargonscreenkeyboard.cfg` (created on first start): whether focusing a text field opens it, which held button opens it (Select, Start, Yellow, Blue, Orange or None), how long to hold, and the input style (Auto goes by each profile's instrument: drums, or everything else).
 
