@@ -260,24 +260,20 @@ namespace YargOnscreenKeyboard.Tests
                     }
 
             var letters = string.Concat(Enumerable.Range(0, 9).Select(i => KeyboardLayout.Letters.Cell(i / 3, i % 3)));
-            Assert.Equal("abcdefghijklmnopqrstuvwxyz", letters);
+            Assert.Equal("abcdefghijklmnopqrstuvwxyz'", letters);
         }
 
         [Fact]
-        public void The_yz_group_keeps_the_highlight_on_its_two_letters()
+        public void The_letters_type_an_apostrophe_after_y_and_z()
         {
-            var model = new KeyboardModel();
-            Press(model, Yellow, Down, Orange);   // letters, bottom row of the grid, open "yz"
-            Assert.Equal("yz", model.Group);
-            Press(model, Right, Right);
-            Assert.Equal(1, model.Column);        // stops on z
-            Press(model, CycleColumn);
-            Assert.Equal(0, model.Column);        // the kick wraps from z to y
-            Assert.Equal(KeyboardResult.None, model.Apply(Orange)); // nothing under Orange
-            Press(model, Down, Right, Right, Up); // to SHIFT on the bottom row, then back up
-            Assert.Equal(1, model.Column);        // lands on z
-            Press(model, Green);
-            Assert.Equal("z", model.Text);
+            var model = new KeyboardModel(caseMode: CaseMode.Words);
+            Press(model, Yellow);                  // letters
+            Press(model, Up, Blue, Yellow);        // D
+            Press(model, Blue, Orange);            // o
+            Press(model, Blue, Blue);              // n
+            Press(model, Down, Orange, Orange);    // '
+            Press(model, Down, Yellow, Blue);      // t
+            Assert.Equal("Don't", model.Text);
         }
     }
 }

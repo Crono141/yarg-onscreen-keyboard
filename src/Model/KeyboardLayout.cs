@@ -30,7 +30,7 @@ namespace YargOnscreenKeyboard.Model
         {
             { "abc", "def", "ghi" },
             { "jkl", "mno", "pqr" },
-            { "stu", "vwx", "yz" },
+            { "stu", "vwx", "yz'" }, // the apostrophe for titles like "Don't Stop Believin'" (Crono141, 2026-12-20)
         });
 
         /// <summary>
