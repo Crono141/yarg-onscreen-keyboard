@@ -30,7 +30,7 @@ namespace YargOnscreenKeyboard.Model
         {
             { "abc", "def", "ghi" },
             { "jkl", "mno", "pqr" },
-            { "stu", "vwx", "yz " },
+            { "stu", "vwx", "yz" },
         });
 
         /// <summary>

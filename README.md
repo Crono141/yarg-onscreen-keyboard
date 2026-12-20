@@ -7,7 +7,7 @@ A BepInEx 5 plugin that lets you type in [YARG](https://github.com/YARC-Official
  Yellow    Blue    Orange               Yellow  Blue   Orange           Yellow Blue Orange
                                         [abc]   [def]  [ghi]
  [ABCDEF]  [CLEAR]  [123!@#]            [jkl]   [mno]  [pqr]     ->     [m]   [n]   [o]
-                                        [stu]   [vwx]  [yz ]
+                                        [stu]   [vwx]  [yz]
  [space]   [delete] [shift]             [space] [delete] [shift]        [space] [delete] [shift]
 ```
 
@@ -21,7 +21,7 @@ On the first screen, **Yellow opens the letters (ABCDEF), Blue is CLEAR and Oran
 
 **With more than one player,** the keyboard belongs to whoever opened it (by holding Select, or, after a mouse click, the first player to press a button on it). Other players' buttons do nothing until it closes, so nobody else can type or back out of it by accident. A computer keyboard always works. To let everyone drive it, set `OnlyWhoOpenedIt = false` under `[Input]` in `BepInEx/config/dev.yargonscreenkeyboard.cfg`.
 
-**Status: version 0.11.0.** Guitar and gamepad typing work on nightly; drums are built but not yet tested. Click a text field (such as the music library's search box), or hold Select (star power) on a screen with one, and the keyboard opens over it. The song list filters as you type. If you start typing on a computer keyboard instead, the keyboard gets out of the way.
+**Status: version 0.11.1.** Guitar and gamepad typing work on nightly; drums are built but not yet tested. Click a text field (such as the music library's search box), or hold Select (star power) on a screen with one, and the keyboard opens over it. The song list filters as you type. If you start typing on a computer keyboard instead, the keyboard gets out of the way.
 
 Settings are in `BepInEx/config/dev.yargonscreenkeyboard.cfg` (created on first start): whether focusing a text field opens it, which held button opens it (Select, Start, Yellow, Blue, Orange or None), how long to hold, and the input style (Auto goes by each profile's instrument: drums, or everything else).
 

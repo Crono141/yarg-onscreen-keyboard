@@ -217,8 +217,8 @@ namespace YargOnscreenKeyboard.Model
             switch (input)
             {
                 case KeyInput.Left: return SetGroupColumn(Math.Max(0, _groupColumn - 1));
-                case KeyInput.Right: return SetGroupColumn(Math.Min(Last, _groupColumn + 1));
-                case KeyInput.CycleColumn: return SetGroupColumn((_groupColumn + 1) % KeyboardGrid.Size);
+                case KeyInput.Right: return SetGroupColumn(Math.Min(GroupLast, _groupColumn + 1));
+                case KeyInput.CycleColumn: return SetGroupColumn((_groupColumn + 1) % (GroupLast + 1));
                 case KeyInput.Green: return TypeFromGroup(_groupColumn);
                 case KeyInput.Yellow: return TypeFromGroup(0);
                 case KeyInput.Blue: return TypeFromGroup(1);
@@ -347,7 +347,7 @@ namespace YargOnscreenKeyboard.Model
             else if (IsOnBottomRow)
             {
                 if (View == KeyboardView.Grid) _gridColumn = _bottomColumn;
-                else if (View == KeyboardView.Group) _groupColumn = _bottomColumn;
+                else if (View == KeyboardView.Group) _groupColumn = Math.Min(_bottomColumn, GroupLast); // "yz" has no third
                 else _rootColumn = _bottomColumn;
             }
 
@@ -361,6 +361,9 @@ namespace YargOnscreenKeyboard.Model
             _rootColumn = column;
             return KeyboardResult.Changed;
         }
+
+        /// <summary>The group's last character: a group can be shorter than three ("yz").</summary>
+        private int GroupLast => Math.Max(0, Group.Length - 1);
 
         private KeyboardResult SetGroupColumn(int column)
         {

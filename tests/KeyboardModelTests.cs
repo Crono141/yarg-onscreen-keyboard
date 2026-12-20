@@ -113,7 +113,7 @@ namespace YargOnscreenKeyboard.Tests
             Press(model, Orange, Orange);          // r
             Press(model, Blue, Orange);            // o
             Press(model, Blue, Blue);              // n
-            Press(model, Down, Orange, Orange);    // space
+            Press(model, Down, Down, Yellow, Up, Up); // space, on the bottom row, then back to the middle row
             Press(model, Blue, Yellow);            // M
             Press(model, Up, Yellow, Yellow);      // a
             Press(model, Up, Orange, Orange);      // i
@@ -248,20 +248,36 @@ namespace YargOnscreenKeyboard.Tests
         }
 
         [Fact]
-        public void Every_grid_cell_has_three_characters_and_letters_cover_the_alphabet()
+        public void Grids_have_no_space_and_letters_cover_the_alphabet()
         {
+            // Space is on the bottom row in every view, so no grid repeats it (a YARG developer's request, 2026-12-20).
             foreach (var grid in new[] { KeyboardLayout.Letters, KeyboardLayout.Symbols })
                 for (int r = 0; r < 3; r++)
                     for (int c = 0; c < 3; c++)
-                        Assert.Equal(3, grid.Cell(r, c).Length); // groups are three rows, so the bottom row is always row 3
+                    {
+                        Assert.InRange(grid.Cell(r, c).Length, 1, 3);
+                        Assert.DoesNotContain(' ', grid.Cell(r, c));
+                    }
 
             var letters = string.Concat(Enumerable.Range(0, 9).Select(i => KeyboardLayout.Letters.Cell(i / 3, i % 3)));
-            Assert.Equal("abcdefghijklmnopqrstuvwxyz ", letters);
+            Assert.Equal("abcdefghijklmnopqrstuvwxyz", letters);
+        }
 
-            // Space is on the bottom row in every view; the symbols grid doesn't repeat it.
-            for (int r = 0; r < 3; r++)
-                for (int c = 0; c < 3; c++)
-                    Assert.DoesNotContain(' ', KeyboardLayout.Symbols.Cell(r, c));
+        [Fact]
+        public void The_yz_group_keeps_the_highlight_on_its_two_letters()
+        {
+            var model = new KeyboardModel();
+            Press(model, Yellow, Down, Orange);   // letters, bottom row of the grid, open "yz"
+            Assert.Equal("yz", model.Group);
+            Press(model, Right, Right);
+            Assert.Equal(1, model.Column);        // stops on z
+            Press(model, CycleColumn);
+            Assert.Equal(0, model.Column);        // the kick wraps from z to y
+            Assert.Equal(KeyboardResult.None, model.Apply(Orange)); // nothing under Orange
+            Press(model, Down, Right, Right, Up); // to SHIFT on the bottom row, then back up
+            Assert.Equal(1, model.Column);        // lands on z
+            Press(model, Green);
+            Assert.Equal("z", model.Text);
         }
     }
 }

@@ -34,17 +34,17 @@ Three views. The grid is three rows tall (the strum bar's up / middle / down); *
  Yellow    Blue    Orange               Yellow  Blue   Orange           Yellow Blue Orange
                                         [abc]   [def]  [ghi]
  [ABCDEF]  [CLEAR]  [123!@#]            [jkl]   [mno]  [pqr]     ->     [m]   [n]   [o]
-                                        [stu]   [vwx]  [yz ]
+                                        [stu]   [vwx]  [yz]
  [space]   [delete] [shift]             [space] [delete] [shift]        [space] [delete] [shift]
 ```
 
-- **Letters:** `ABC DEF GHI / JKL MNO PQR / STU VWX YZ␣`. (The sketch's `FGI` should be `GHI`.) `YZ` has a free third slot, so space goes there.
+- **Letters:** `ABC DEF GHI / JKL MNO PQR / STU VWX YZ`. (The sketch's `FGI` should be `GHI`.) `YZ` has a free third slot; space was there until 0.11.1, when it went (a YARG developer's request, through Crono141, 2026-12-20: SPACE is on the bottom row in every view). The highlight in the `yz` group stays on its two letters.
 - **Numbers and symbols** (proposed; the sketch left it open). These are the characters that turn up in song titles, artists and charter names:
 
   ```
   [1 2 3]  [4 5 6]  [7 8 9]
   [0 . ,]  [' - &]  [! ? :]
-  [( ) /]  [+ # @]  [␣ _ $]
+  [( ) /]  [+ # @]  [_ $ *]      (␣ _ $ until 0.10.0)
   ```
 
   **Decide:** keep this, or a phone-style grid where each digit carries symbols (the sketch's `1 ! ,` cell).
