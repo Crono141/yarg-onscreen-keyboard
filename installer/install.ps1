@@ -35,23 +35,30 @@ function PathOf { [IO.Path]::Combine([string[]]$args) }
 
 function Get-YargInstalls {
     # The YARC Launcher keeps each version in "<download location>\YARG Installs\<id>\installation", with the
-    # version name in "<id>\tag.txt" (nightlies look like b4509, stable versions like v0.15.0). The download
-    # location can be changed in the launcher; it's in Launcher\settings.json.
-    $root = PathOf $env:LOCALAPPDATA 'YARC'
-    $settings = PathOf $root 'Launcher' 'settings.json'
-    if (Test-Path $settings) {
+    # version name in "<id>\tag.txt" (nightlies look like b4509, stable versions like v0.15.0). The download location
+    # defaults to %LOCALAPPDATA%\YARC and is saved as "downloadLocation" in the launcher's settings.json in
+    # %APPDATA%\in.yarg.launcher (older launchers kept "download_location" in YARC\Launcher\settings.json).
+    $roots = @()
+    foreach ($settings in @((PathOf $env:APPDATA 'in.yarg.launcher' 'settings.json'),
+                            (PathOf $env:LOCALAPPDATA 'in.yarg.launcher' 'settings.json'),
+                            (PathOf $env:LOCALAPPDATA 'YARC' 'Launcher' 'settings.json'))) {
+        if (-not (Test-Path $settings)) { continue }
         try {
-            $location = (Get-Content $settings -Raw | ConvertFrom-Json).download_location
-            if ($location) { $root = $location }
+            $json = Get-Content $settings -Raw | ConvertFrom-Json
+            foreach ($location in @($json.downloadLocation, $json.download_location)) { if ($location) { $roots += $location } }
         } catch { }
     }
+    $roots += PathOf $env:LOCALAPPDATA 'YARC'
 
-    $installs = PathOf $root 'YARG Installs'
-    if (-not (Test-Path $installs)) { return @() }
-
-    @(Get-ChildItem $installs -Directory | ForEach-Object {
+    $dirs = @($roots | Select-Object -Unique | ForEach-Object {
+        $installs = PathOf $_ 'YARG Installs'
+        if (Test-Path $installs) { Get-ChildItem $installs -Directory }
+    })
+    $seen = @{}
+    @($dirs | ForEach-Object {
         $folder = PathOf $_.FullName 'installation'
-        if (Test-Path (PathOf $folder 'YARG.exe')) {
+        if (-not $seen.ContainsKey($folder) -and (Test-Path (PathOf $folder 'YARG.exe'))) {
+            $seen[$folder] = $true
             $tagFile = PathOf $_.FullName 'tag.txt'
             $tag = if (Test-Path $tagFile) { "$(Get-Content $tagFile -Raw)".Trim() } else { '' }
             if (-not $tag) { $tag = $_.Name }
