@@ -20,7 +20,7 @@ namespace YargOnscreenKeyboard.Tests
         private static KeyboardModel InLetters(string text = "")
         {
             var model = new KeyboardModel(text);
-            Press(model, Up, Green);
+            Press(model, Yellow);
             return model;
         }
 
@@ -77,7 +77,7 @@ namespace YargOnscreenKeyboard.Tests
         public void Shift_twice_turns_it_off_and_symbols_keep_it_armed()
         {
             var model = new KeyboardModel();
-            Press(model, Down, Green);                  // symbols
+            Press(model, Orange);                  // symbols
             Press(model, Down, Down, Orange, Orange);
             Assert.False(model.ShiftArmed);
             Press(model, Orange, Up, Up);               // armed, back to the middle row
@@ -111,9 +111,10 @@ namespace YargOnscreenKeyboard.Tests
         public void The_bottom_row_is_there_at_the_root_and_in_a_group()
         {
             var root = new KeyboardModel("ab");
-            Press(root, Down, Down);
+            Press(root, Down);
             Assert.True(root.IsOnBottomRow);
-            Press(root, Green);
+            Assert.Equal((int) BottomKey.Space, root.Column); // under Letters, where the root's highlight was
+            Press(root, Right, Green);                         // delete
             Assert.Equal("a", root.Text);
             Assert.Equal(KeyboardView.Root, root.View);
 
@@ -132,7 +133,7 @@ namespace YargOnscreenKeyboard.Tests
             Press(model, Down, Down);
             Assert.Equal(KeyboardResult.Changed, model.Apply(Red));
             Assert.Equal(KeyboardView.Root, model.View);
-            Assert.Equal(RootItem.Letters, KeyboardLayout.Root[model.Row]);
+            Assert.Equal(RootItem.Letters, model.RootSelection);
         }
 
         [Fact]
@@ -148,7 +149,7 @@ namespace YargOnscreenKeyboard.Tests
         public void In_a_group_one_step_down_reaches_the_bottom_row_and_the_column_carries_over()
         {
             var model = new KeyboardModel();
-            Press(model, Up, Green, Green, Right); // MNO, 'o'
+            Press(model, Yellow, Green, Right); // MNO, 'o'
             Assert.Equal(KeyboardResult.Changed, model.Apply(Down));
             Assert.True(model.IsOnBottomRow);
             Assert.Equal((int) BottomKey.Shift, model.Column);

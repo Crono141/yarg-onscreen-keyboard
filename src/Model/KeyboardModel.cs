@@ -37,7 +37,7 @@ namespace YargOnscreenKeyboard.Model
     }
 
     /// <summary>
-    /// State and rules of the on-screen keyboard. The views: the root (Letters / Clear / Numbers &amp; Symbols, one column),
+    /// State and rules of the on-screen keyboard. The views: the root (Letters / Clear / Numbers &amp; Symbols, one row),
     /// a 3x3 grid of character groups, and one group: its three characters side by side in one row. Every view also has
     /// a bottom row that is always there: SPACE / DELETE / SHIFT. Columns line up with Yellow / Blue / Orange.
     /// Design: docs/DESIGN.md.
@@ -64,6 +64,8 @@ namespace YargOnscreenKeyboard.Model
         private int _gridRow = Middle, _gridColumn = Middle;
         private int _bottomColumn = Middle;
         private int _groupColumn = Middle;
+        /// <summary>The root's highlighted cell: Letters to start with, so Green alone starts typing (never clears).</summary>
+        private int _rootColumn;
         private bool _shifted;
 
         public KeyboardModel(string initialText = "", int maxLength = 0, CaseMode caseMode = CaseMode.Lower)
@@ -84,10 +86,18 @@ namespace YargOnscreenKeyboard.Model
         public bool IsOnBottomRow => Row == BottomRow;
 
         /// <summary>
-        /// The highlighted column, 0 (Yellow) to 2 (Orange): on the bottom row, its cell; in a group, the character; in
-        /// the grid, the grid's column.
+        /// The highlighted column, 0 (Yellow) to 2 (Orange): on the bottom row, its cell; at the root, Letters / Clear /
+        /// Numbers &amp; Symbols; in a group, the character; in the grid, the grid's column.
         /// </summary>
-        public int Column => IsOnBottomRow ? _bottomColumn : View == KeyboardView.Group ? _groupColumn : _gridColumn;
+        public int Column => IsOnBottomRow ? _bottomColumn : View switch
+        {
+            KeyboardView.Root => _rootColumn,
+            KeyboardView.Group => _groupColumn,
+            _ => _gridColumn,
+        };
+
+        /// <summary>The root cell highlighted (when not on the bottom row).</summary>
+        public RootItem RootSelection => KeyboardLayout.Root[_rootColumn];
 
         /// <summary>The grid open in the Grid and Group views (letters or symbols); null at the root.</summary>
         public KeyboardGrid Grid { get; private set; }
@@ -148,24 +158,34 @@ namespace YargOnscreenKeyboard.Model
             }
         }
 
+        /// <summary>The root: one row of three; a fret opens its cell at once, Green the highlighted one.</summary>
         private KeyboardResult ApplyRoot(KeyInput input)
         {
             switch (input)
             {
-                case KeyInput.Green:
-                    switch (KeyboardLayout.Root[Row])
-                    {
-                        case RootItem.Letters: return OpenGrid(KeyboardLayout.Letters);
-                        case RootItem.Symbols: return OpenGrid(KeyboardLayout.Symbols);
-                        default:
-                            if (_text.Length == 0) return KeyboardResult.None;
-                            _text.Clear();
-                            return KeyboardResult.Changed;
-                    }
-                case KeyInput.Red:
-                    return KeyboardResult.Done;
+                case KeyInput.Green: return ActivateRoot(_rootColumn);
+                case KeyInput.Yellow: return ActivateRoot(0);
+                case KeyInput.Blue: return ActivateRoot(1);
+                case KeyInput.Orange: return ActivateRoot(2);
+                case KeyInput.Left: return SetRootColumn(Math.Max(0, _rootColumn - 1));
+                case KeyInput.Right: return SetRootColumn(Math.Min(Last, _rootColumn + 1));
+                case KeyInput.CycleColumn: return SetRootColumn((_rootColumn + 1) % KeyboardGrid.Size);
+                case KeyInput.Red: return KeyboardResult.Done;
+                default: return KeyboardResult.None;
+            }
+        }
+
+        private KeyboardResult ActivateRoot(int column)
+        {
+            _rootColumn = column;
+            switch (KeyboardLayout.Root[column])
+            {
+                case RootItem.Letters: return OpenGrid(KeyboardLayout.Letters);
+                case RootItem.Symbols: return OpenGrid(KeyboardLayout.Symbols);
                 default:
-                    return KeyboardResult.None;
+                    if (_text.Length == 0) return KeyboardResult.None;
+                    _text.Clear();
+                    return KeyboardResult.Changed;
             }
         }
 
@@ -181,8 +201,9 @@ namespace YargOnscreenKeyboard.Model
                 case KeyInput.Blue: return OpenGroup(1);
                 case KeyInput.Orange: return OpenGroup(2);
                 case KeyInput.Red:
-                    // Back to the root on the grid's own row, so Red then Green re-enters it (never Clear by accident).
-                    Row = Grid == KeyboardLayout.Symbols ? 2 : 0;
+                    // Back to the root on the grid's own cell, so Red then Green re-enters it (never Clear by accident).
+                    _rootColumn = Grid == KeyboardLayout.Symbols ? 2 : 0;
+                    Row = Middle;
                     Grid = null;
                     View = KeyboardView.Root;
                     return KeyboardResult.Changed;
@@ -307,8 +328,8 @@ namespace YargOnscreenKeyboard.Model
         private KeyboardResult MoveRow(int delta)
         {
             int row;
-            if (View == KeyboardView.Group)
-                row = delta > 0 ? BottomRow : Middle; // the characters' row and the bottom row
+            if (View != KeyboardView.Grid)
+                row = delta > 0 ? BottomRow : Middle; // the root's or the group's one row, and the bottom row
             else
                 row = Math.Max(0, Math.Min(BottomRow, Row + delta));
             if (row == Row) return KeyboardResult.None;
@@ -320,16 +341,24 @@ namespace YargOnscreenKeyboard.Model
                 {
                     KeyboardView.Grid => _gridColumn,
                     KeyboardView.Group => _groupColumn,
-                    _ => Middle,
+                    _ => _rootColumn,
                 };
             }
             else if (IsOnBottomRow)
             {
                 if (View == KeyboardView.Grid) _gridColumn = _bottomColumn;
                 else if (View == KeyboardView.Group) _groupColumn = _bottomColumn;
+                else _rootColumn = _bottomColumn;
             }
 
             Row = row;
+            return KeyboardResult.Changed;
+        }
+
+        private KeyboardResult SetRootColumn(int column)
+        {
+            if (column == _rootColumn) return KeyboardResult.None;
+            _rootColumn = column;
             return KeyboardResult.Changed;
         }
 

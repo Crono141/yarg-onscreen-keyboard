@@ -122,14 +122,14 @@ namespace YargOnscreenKeyboard.UI
         public void Render(KeyboardModel model, InputStyle style)
         {
             _text.text = model.Text + "_";
-            // The color header sits over views whose cells line up with Yellow / Blue / Orange.
-            _header.SetActive(model.View != KeyboardView.Root);
+            // The color header sits over the cells, which line up with Yellow / Blue / Orange in every view.
+            _header.SetActive(true);
 
             RenderBottomRow(model);
             for (int r = 0; r < KeyboardModel.BottomRow; r++)
             {
-                // A group is one row: its characters side by side, on the middle row.
-                bool rowVisible = model.View != KeyboardView.Group || r == 1;
+                // The root and a group are one row: their cells side by side, on the middle row.
+                bool rowVisible = model.View == KeyboardView.Grid || r == 1;
                 _rows[r].SetActive(rowVisible);
                 if (!rowVisible) continue;
 
@@ -138,12 +138,11 @@ namespace YargOnscreenKeyboard.UI
 
                 for (int c = 0; c < 3; c++)
                 {
-                    bool singleColumn = model.View == KeyboardView.Root;
-                    bool visible = !singleColumn || c == 0;
-                    _cells[r, c].gameObject.SetActive(visible);
-                    if (!visible) continue;
+                    _cells[r, c].gameObject.SetActive(true);
+                    // "NUMBERS & SYMBOLS" is long for a third of the row: the root's labels may wrap onto two lines.
+                    _labels[r, c].textWrappingMode = model.View == KeyboardView.Root ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
 
-                    bool cellSelected = rowSelected && (singleColumn || c == model.Column);
+                    bool cellSelected = rowSelected && c == model.Column;
                     _cells[r, c].color = cellSelected ? SelectedColor : rowSelected ? RowColor : CellColor;
                     _labels[r, c].color = cellSelected ? SelectedLabelColor : LabelColor;
                     _labels[r, c].text = CellText(model, r, c);
@@ -180,14 +179,14 @@ namespace YargOnscreenKeyboard.UI
             {
                 return view switch
                 {
-                    KeyboardView.Root => "Yellow / Blue pad: move     Green: choose     Red: close (keeps the text)",
+                    KeyboardView.Root => "Kick: move     Green: choose     Blue pad: space / delete / shift     Red: close (keeps the text)",
                     KeyboardView.Grid => "Yellow / Blue pad: row     Kick: column     Green: open     Red: back",
                     _ => "Kick: next letter     Green: type     Blue pad: space / delete / shift     Red: back",
                 };
             }
             return view switch
             {
-                KeyboardView.Root => "Up / Down: move     Green: choose     Red: close (keeps the text)     Hold Red: delete",
+                KeyboardView.Root => "Yellow / Blue / Orange: open     Down: space / delete / shift     Red: close (keeps the text)",
                 KeyboardView.Grid => "Up / Down: row     Yellow / Blue / Orange, or Left / Right + Green: open     Red: back",
                 _ => "Yellow / Blue / Orange, or Left / Right + Green: type (hold for a capital)     Down: space / delete / shift     Red: back",
             };
@@ -198,7 +197,7 @@ namespace YargOnscreenKeyboard.UI
             switch (model.View)
             {
                 case KeyboardView.Root:
-                    return RootLabels[row];
+                    return RootLabels[column];
                 case KeyboardView.Grid:
                     return string.Join(" ", model.Grid.Cell(row, column).Select(Display));
                 default:

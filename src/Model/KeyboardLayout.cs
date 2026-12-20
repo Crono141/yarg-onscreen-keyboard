@@ -41,12 +41,15 @@ namespace YargOnscreenKeyboard.Model
             { "()/", "+#@", " _$" },
         });
 
-        /// <summary>The root view's rows, top to bottom.</summary>
+        /// <summary>
+        /// The root view's one row, left to right under Yellow / Blue / Orange, so a fret opens each with one press
+        /// (Crono141, 2026-12-20; it was one column, chosen with the strum bar and Green).
+        /// </summary>
         public static readonly IReadOnlyList<RootItem> Root = new[] { RootItem.Letters, RootItem.Clear, RootItem.Symbols };
     }
 
     /// <summary>
-    /// The root's rows. Clear empties the text field and keeps the keyboard open. (It was Done until Crono141, 2026-12-19:
+    /// The root's cells. Clear empties the text field and keeps the keyboard open. (It was Done until Crono141, 2026-12-19:
     /// Red at the root now closes the keyboard keeping the text, so mashing Red never loses a search filter.)
     /// </summary>
     public enum RootItem { Letters, Clear, Symbols }

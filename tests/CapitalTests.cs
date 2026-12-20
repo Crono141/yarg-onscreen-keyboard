@@ -58,8 +58,7 @@ namespace YargOnscreenKeyboard.Tests
             Assert.Equal(KeyboardView.Grid, model.View);
 
             var symbols = new KeyboardModel();
-            symbols.Apply(Down);
-            symbols.Apply(Green);
+            symbols.Apply(Orange);
             symbols.Apply(Up);
             symbols.Apply(Yellow);
             symbols.Apply(Yellow, shifted: true); // '1'

@@ -15,29 +15,52 @@ namespace YargOnscreenKeyboard.Tests
         }
 
         [Fact]
-        public void Opens_at_the_root_with_the_middle_row_highlighted()
+        public void Opens_at_the_root_one_row_with_letters_highlighted()
         {
             var model = new KeyboardModel();
             Assert.Equal(KeyboardView.Root, model.View);
             Assert.Equal(1, model.Row);
-            Assert.Equal(RootItem.Clear, KeyboardLayout.Root[model.Row]);
+            Assert.Equal(0, model.Column);
+            Assert.Equal(RootItem.Letters, model.RootSelection);
+            Assert.Equal(new[] { RootItem.Letters, RootItem.Clear, RootItem.Symbols }, KeyboardLayout.Root);
         }
 
         [Fact]
-        public void Clear_empties_the_text_and_keeps_the_keyboard_open()
+        public void At_the_root_yellow_blue_and_orange_open_letters_clear_and_symbols_with_one_press()
+        {
+            // Crono141, 2026-12-20: a guitar player's hand stays on Yellow / Blue / Orange from the first screen on.
+            var letters = new KeyboardModel();
+            Assert.Equal(KeyboardResult.Changed, letters.Apply(Yellow));
+            Assert.Same(KeyboardLayout.Letters, letters.Grid);
+
+            var clear = new KeyboardModel("abc");
+            Assert.Equal(KeyboardResult.Changed, clear.Apply(Blue));
+            Assert.Equal("", clear.Text);
+            Assert.Equal(KeyboardView.Root, clear.View);
+            Assert.Equal(KeyboardResult.None, clear.Apply(Blue));
+
+            var symbols = new KeyboardModel();
+            symbols.Apply(Orange);
+            Assert.Same(KeyboardLayout.Symbols, symbols.Grid);
+        }
+
+        [Fact]
+        public void Green_opens_the_highlighted_root_cell_and_left_right_move_it()
         {
             var model = new KeyboardModel("abc");
-            Assert.Equal(KeyboardResult.Changed, model.Apply(Green));
+            Assert.Equal(KeyboardResult.None, model.Apply(Left));
+            Press(model, Right, Green);           // Clear
             Assert.Equal("", model.Text);
-            Assert.Equal(KeyboardView.Root, model.View);
-            Assert.Equal(KeyboardResult.None, model.Apply(Green));
+            Press(model, Right, Green);           // Numbers & Symbols
+            Assert.Same(KeyboardLayout.Symbols, model.Grid);
+            Assert.Equal(KeyboardResult.None, new KeyboardModel().Apply(Up)); // the root is one row: nothing above it
         }
 
         [Fact]
         public void Strum_up_and_green_opens_the_letters_grid_in_the_middle()
         {
             var model = new KeyboardModel();
-            Assert.Equal(KeyboardResult.Changed, Press(model, Up, Green));
+            Assert.Equal(KeyboardResult.Changed, Press(model, Yellow));
             Assert.Equal(KeyboardView.Grid, model.View);
             Assert.Same(KeyboardLayout.Letters, model.Grid);
             Assert.Equal(1, model.Row);
@@ -48,7 +71,7 @@ namespace YargOnscreenKeyboard.Tests
         public void Strum_down_and_green_opens_numbers_and_symbols()
         {
             var model = new KeyboardModel();
-            Press(model, Down, Green);
+            Press(model, Orange);
             Assert.Same(KeyboardLayout.Symbols, model.Grid);
         }
 
@@ -56,7 +79,7 @@ namespace YargOnscreenKeyboard.Tests
         public void A_colored_fret_opens_that_column_in_the_highlighted_row()
         {
             var model = new KeyboardModel();
-            Press(model, Up, Green, Up, Orange);
+            Press(model, Yellow, Up, Orange);
             Assert.Equal(KeyboardView.Group, model.View);
             Assert.Equal("ghi", model.Group);
             Assert.Equal(1, model.Column); // 'h' highlighted: a group's characters are side by side
@@ -66,7 +89,7 @@ namespace YargOnscreenKeyboard.Tests
         public void Left_and_green_in_a_group_types_the_highlighted_character_and_returns_to_the_grid()
         {
             var model = new KeyboardModel(caseMode: CaseMode.Lower);
-            Press(model, Up, Green, Blue, Left, Green); // MNO, left to M
+            Press(model, Yellow, Blue, Left, Green); // MNO, left to M
             Assert.Equal("m", model.Text);
             Assert.Equal(KeyboardView.Grid, model.View);
             Assert.Equal(1, model.Row);
@@ -77,7 +100,7 @@ namespace YargOnscreenKeyboard.Tests
         public void A_colored_fret_in_a_group_types_that_character_directly()
         {
             var model = new KeyboardModel(caseMode: CaseMode.Lower);
-            Press(model, Up, Green, Blue, Orange); // MNO -> o
+            Press(model, Yellow, Blue, Orange); // MNO -> o
             Assert.Equal("o", model.Text);
         }
 
@@ -85,7 +108,7 @@ namespace YargOnscreenKeyboard.Tests
         public void Types_iron_maiden_with_words_case()
         {
             var model = new KeyboardModel(caseMode: CaseMode.Words);
-            Press(model, Up, Green);               // letters grid
+            Press(model, Yellow);               // letters grid
             Press(model, Up, Orange, Orange);      // I
             Press(model, Orange, Orange);          // r
             Press(model, Blue, Orange);            // o
@@ -105,7 +128,10 @@ namespace YargOnscreenKeyboard.Tests
         public void Rows_clamp_instead_of_wrapping()
         {
             var model = new KeyboardModel();
-            Assert.Equal(KeyboardResult.Changed, model.Apply(Up));
+            Assert.Equal(KeyboardResult.None, model.Apply(Up));      // the root is one row
+            Assert.Equal(KeyboardResult.Changed, model.Apply(Down)); // its bottom row
+            Assert.Equal(KeyboardResult.None, model.Apply(Down));
+            Press(model, Up, Yellow, Up);                            // the letters grid's top row
             Assert.Equal(KeyboardResult.None, model.Apply(Up));
             Assert.Equal(0, model.Row);
             Press(model, Down, Down, Down, Down, Down);
@@ -116,7 +142,7 @@ namespace YargOnscreenKeyboard.Tests
         public void Left_and_right_move_the_column_and_green_opens_it()
         {
             var model = new KeyboardModel();
-            Press(model, Up, Green, Left);
+            Press(model, Yellow, Left);
             Assert.Equal(0, model.Column);
             Assert.Equal(KeyboardResult.None, model.Apply(Left));
             Press(model, Green);
@@ -127,7 +153,7 @@ namespace YargOnscreenKeyboard.Tests
         public void Green_in_the_grid_without_moving_opens_the_middle_cell()
         {
             var model = new KeyboardModel();
-            Press(model, Up, Green, Green);
+            Press(model, Yellow, Green);
             Assert.Equal("mno", model.Group);
         }
 
@@ -135,7 +161,7 @@ namespace YargOnscreenKeyboard.Tests
         public void Red_goes_back_one_view_and_lands_on_the_grids_row_at_the_root()
         {
             var model = new KeyboardModel();
-            Press(model, Up, Green, Down, Yellow); // group STU
+            Press(model, Yellow, Down, Yellow); // group STU
             Assert.Equal(KeyboardResult.Changed, model.Apply(Red));
             Assert.Equal(KeyboardView.Grid, model.View);
             Assert.Equal(2, model.Row);
@@ -143,17 +169,17 @@ namespace YargOnscreenKeyboard.Tests
 
             Assert.Equal(KeyboardResult.Changed, model.Apply(Red));
             Assert.Equal(KeyboardView.Root, model.View);
-            Assert.Equal(RootItem.Letters, KeyboardLayout.Root[model.Row]);
+            Assert.Equal(RootItem.Letters, model.RootSelection);
 
-            Press(model, Down, Down, Green, Red); // symbols, and back
-            Assert.Equal(RootItem.Symbols, KeyboardLayout.Root[model.Row]);
+            Press(model, Orange, Red); // symbols, and back
+            Assert.Equal(RootItem.Symbols, model.RootSelection);
         }
 
         [Fact]
         public void Red_then_green_from_the_grid_reopens_it_and_never_clears()
         {
             var model = new KeyboardModel("abc");
-            Press(model, Up, Green);
+            Press(model, Yellow);
             Assert.Equal(KeyboardResult.Changed, Press(model, Red, Green));
             Assert.Equal(KeyboardView.Grid, model.View);
             Assert.Equal("abc", model.Text);
@@ -164,7 +190,7 @@ namespace YargOnscreenKeyboard.Tests
         {
             // Crono141, 2026-12-19: the search filter must survive Red; Red on YARG's list clears it if wanted.
             var model = new KeyboardModel("old", caseMode: CaseMode.Lower);
-            Press(model, Up, Green, Blue, Blue);   // "oldn", back on the grid
+            Press(model, Yellow, Blue, Blue);   // "oldn", back on the grid
             Press(model, Blue);                    // into MNO
             Assert.Equal(KeyboardResult.Done, Press(model, Red, Red, Red));
             Assert.Equal("oldn", model.Text);
@@ -175,7 +201,7 @@ namespace YargOnscreenKeyboard.Tests
         {
             var model = new KeyboardModel("ab");
             Assert.Equal(KeyboardResult.Changed, model.Apply(Select));
-            Press(model, Up, Green, Blue);
+            Press(model, Yellow, Blue);
             Assert.Equal(KeyboardResult.Changed, model.Apply(Select));
             Assert.Equal("", model.Text);
             Assert.Equal(KeyboardResult.None, model.Apply(Select));
@@ -186,7 +212,7 @@ namespace YargOnscreenKeyboard.Tests
         public void Start_finishes_from_any_view()
         {
             var model = new KeyboardModel("x");
-            Press(model, Up, Green, Blue);
+            Press(model, Yellow, Blue);
             Assert.Equal(KeyboardResult.Done, model.Apply(Start));
             Assert.Equal("x", model.Text);
         }
@@ -195,7 +221,7 @@ namespace YargOnscreenKeyboard.Tests
         public void Symbols_are_typed_as_they_are()
         {
             var model = new KeyboardModel(caseMode: CaseMode.Upper);
-            Press(model, Down, Green);           // symbols grid
+            Press(model, Orange);           // symbols grid
             Press(model, Up, Yellow, Yellow);    // 1
             Press(model, Blue, Orange);          // &
             Press(model, Down, Orange, Yellow);  // space
@@ -206,7 +232,7 @@ namespace YargOnscreenKeyboard.Tests
         public void Words_case_capitalizes_after_a_space_only()
         {
             var model = new KeyboardModel("ac", caseMode: CaseMode.Words);
-            Press(model, Up, Green, Up, Yellow, Yellow); // a
+            Press(model, Yellow, Up, Yellow, Yellow); // a
             Assert.Equal("aca", model.Text);
         }
 
@@ -215,7 +241,7 @@ namespace YargOnscreenKeyboard.Tests
         {
             var model = new KeyboardModel("ab", maxLength: 2);
             Assert.True(model.IsFull);
-            Press(model, Up, Green, Blue, Blue);
+            Press(model, Yellow, Blue, Blue);
             Assert.Equal("ab", model.Text);
             Assert.Equal(KeyboardView.Grid, model.View);
         }
