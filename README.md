@@ -11,15 +11,11 @@ A BepInEx 5 plugin that lets you type in [YARG](https://github.com/YARC-Official
  [space]   [delete] [shift]             [space] [delete] [shift]        [space] [delete] [shift]
 ```
 
-| Letters | One group (MNO) |
+| First screen | Letters (ABCDEF) |
 |---|---|
-| ![The letters grid over YARG's music library](docs/images/letters.webp) | ![The MNO group, its letters under Yellow, Blue and Orange](docs/images/group.webp) |
-
-<details><summary>The first screen in 0.8.0 (one column; since 0.9.0 its three choices sit side by side, as in the sketch above)</summary>
-
-![The first screen in 0.8.0](docs/images/first-screen-0.8.webp)
-
-</details>
+| ![The first screen: ABCDEF, CLEAR and 123!@# under Yellow, Blue and Orange, with space, delete and shift below](docs/images/first-screen.webp) | ![The letters grid over YARG's music library](docs/images/letters.webp) |
+| **One group (MNO)** | **Numbers and symbols (123!@#)** |
+| ![The MNO group, its letters under Yellow, Blue and Orange](docs/images/group.webp) | ![The numbers and symbols grid](docs/images/symbols.webp) |
 
 On the first screen, **Yellow opens the letters (ABCDEF), Blue is CLEAR and Orange opens numbers and symbols (123!@#)**, so a guitar player's hand stays on those three frets from the start. In the grid, strum, the d-pad or stick (or the yellow and blue pads on drums) moves the row; a colored fret (or Left/Right and Green) opens a cell, then a colored fret picks the character. On drums, which have no left/right, the kick moves between columns. Every screen has a bottom row with **space, delete and shift**. A quick press types a lowercase letter; hold it for a capital (or use shift). Red goes back, and on the first screen closes the keyboard, keeping what you typed. CLEAR empties the field. Your own YARG menu bindings decide which button does what.
 
