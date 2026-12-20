@@ -9,7 +9,10 @@ using UnityEngine;
 using YARG.Core;
 using YARG.Core.Input;
 using YARG.Input;
+using YARG.Helpers;
 using YARG.Menu.Data;
+using YARG.Menu.Persistent;
+using YARG.Menu.ProfileList;
 using YARG.Menu.MusicLibrary;
 using YARG.Menu.Navigation;
 using YARG.Player;
@@ -162,6 +165,79 @@ namespace YargOnscreenKeyboard.Game
                 icons.GetColor(MenuAction.Blue),
                 icons.GetColor(MenuAction.Orange),
             };
+        }
+
+        /// <summary>
+        /// YARG's help-bar glyph for a button and its color: the pill for Green / Red / Yellow / Blue / Orange, the d-pad
+        /// with left/right arrows for Left. Null sprite if YARG has none or its menu data isn't loaded yet.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static Sprite HelpBarIcon(KeyInput input, out Color color)
+        {
+            color = Color.white;
+            MenuAction? action = input switch
+            {
+                KeyInput.Green => MenuAction.Green,
+                KeyInput.Red => MenuAction.Red,
+                KeyInput.Yellow => MenuAction.Yellow,
+                KeyInput.Blue => MenuAction.Blue,
+                KeyInput.Orange => MenuAction.Orange,
+                KeyInput.Left or KeyInput.Right => MenuAction.Left,
+                _ => null,
+            };
+            if (action == null) return null;
+            NavigationIcons icons;
+            try { icons = MenuData.NavigationIcons; }
+            catch (NullReferenceException) { return null; }
+            if (icons == null || !icons.HasIcon(action.Value)) return null;
+            color = icons.GetColor(action.Value);
+            return icons.GetIcon(action.Value);
+        }
+
+        private static AccessTools.FieldRef<HelpBarButton, Sprite> _verticalIcon;
+
+        /// <summary>
+        /// YARG's up/down glyph, which only the help bar's buttons hold (it swaps their left/right glyph for it while a
+        /// modifier is held). Null if no help-bar button exists yet.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static Sprite UpDownIcon()
+        {
+            var button = UnityEngine.Object.FindAnyObjectByType<HelpBarButton>(FindObjectsInactive.Include);
+            if (button == null) return null;
+            _verticalIcon ??= AccessTools.FieldRefAccess<HelpBarButton, Sprite>("_verticalDirectionalIcon");
+            return _verticalIcon(button);
+        }
+
+        /// <summary>
+        /// Whether a player plays with a gamepad: every controller on their profile is one YARG files as a gamepad
+        /// (YARG's own <c>LayoutHelper.GetFamily</c>, which goes by the device layout). A guitar, drum kit, keyboard or
+        /// MIDI device on the profile makes it false; so does no controller at all.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static bool PlaysWithGamepad(object player)
+        {
+            if (!(player is YargPlayer yargPlayer)) return false;
+            var controllers = yargPlayer.DeviceInfo?.Controllers;
+            if (controllers == null) return false;
+            bool gamepad = false;
+            foreach (var device in controllers)
+            {
+                if (device == null) continue;
+                switch (device.GetFamily())
+                {
+                    case ControllerFamily.Gamepad:
+                        gamepad = true;
+                        break;
+                    case ControllerFamily.ComputerKeyboard:
+                    case ControllerFamily.Mouse:
+                    case ControllerFamily.Other:
+                        break;
+                    default:
+                        return false; // an instrument
+                }
+            }
+            return gamepad;
         }
 
         /// <summary>The music library's search box, if the library is on screen.</summary>

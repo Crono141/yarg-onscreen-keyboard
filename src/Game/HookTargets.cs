@@ -37,6 +37,12 @@ namespace YargOnscreenKeyboard.Game
         /// <summary>Matching the help bar's button colors. Without it the keyboard keeps its own copy of those colors.</summary>
         public const string Colors = "Colors";
 
+        /// <summary>YARG's button glyphs on the hint line. Without them the hint line names the buttons in words.</summary>
+        public const string Glyphs = "Glyphs";
+
+        /// <summary>Telling a gamepad from a guitar, for the hints. Without it gamepads get the guitar hints.</summary>
+        public const string Gamepad = "Gamepad";
+
         private const string Nav = "YARG.Menu.Navigation.";
 
         public static readonly IReadOnlyList<HookTarget> All = new[]
@@ -60,6 +66,17 @@ namespace YargOnscreenKeyboard.Game
             // The help bar's button colors, so the keyboard's Yellow / Blue / Orange are YARG's own.
             new HookTarget(Colors, "YARG.Menu.Data.MenuData", "NavigationIcons", MemberKind.Property),
             new HookTarget(Colors, "YARG.Menu.Data.NavigationIcons", "GetColor", MemberKind.Method),
+            // The help bar's glyphs, for the hint line.
+            new HookTarget(Glyphs, "YARG.Menu.Data.MenuData", "NavigationIcons", MemberKind.Property),
+            new HookTarget(Glyphs, "YARG.Menu.Data.NavigationIcons", "GetColor", MemberKind.Method),
+            new HookTarget(Glyphs, "YARG.Menu.Data.NavigationIcons", "GetIcon", MemberKind.Method),
+            new HookTarget(Glyphs, "YARG.Menu.Data.NavigationIcons", "HasIcon", MemberKind.Method),
+            new HookTarget(Glyphs, "YARG.Menu.Persistent.HelpBarButton", "_verticalDirectionalIcon", MemberKind.Field),
+            // Which players use a gamepad, for the hint line.
+            new HookTarget(Gamepad, "YARG.Player.YargPlayer", "DeviceInfo", MemberKind.Property),
+            new HookTarget(Gamepad, "YARG.Input.PlayerDeviceInfo", "Controllers", MemberKind.Property),
+            new HookTarget(Gamepad, "YARG.Helpers.LayoutHelper", "GetFamily", MemberKind.Method),
+            new HookTarget(Gamepad, "YARG.Menu.ProfileList.ControllerFamily", null, MemberKind.Type),
         };
     }
 }

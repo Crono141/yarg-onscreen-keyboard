@@ -21,15 +21,15 @@ namespace YargOnscreenKeyboard.UI
         private static readonly Color TextBoxColor = new Color(0.11f, 0.12f, 0.16f, 1f);
         private static readonly Color CellColor = new Color(0.16f, 0.17f, 0.22f, 1f);
         private static readonly Color RowColor = new Color(0.25f, 0.27f, 0.36f, 1f);
-        /// <summary>
-        /// The highlighted cell: near white, so it isn't mistaken for a button color (it was yellow until 0.10.0, which
-        /// looked like the Yellow column wherever the highlight was).
-        /// </summary>
-        private static readonly Color SelectedColor = new Color(0.93f, 0.94f, 0.97f, 1f);
+        // The highlighted cell is drawn like the music library's selected song (YargLook): it was yellow until 0.10.0,
+        // which looked like the Yellow column, then near white; Crono141 asked for the song list's highlight (2026-12-20).
         private static readonly Color MarkerColor = new Color(0.3f, 0.3f, 0.36f, 1f);
         private static readonly Color LabelColor = new Color(0.94f, 0.94f, 0.96f, 1f);
-        private static readonly Color SelectedLabelColor = new Color(0.08f, 0.08f, 0.1f, 1f);
-        private static readonly Color HintColor = new Color(0.62f, 0.66f, 0.74f, 1f);
+        private static readonly Color SelectedLabelColor = Color.white;
+
+        /// <summary>The help bar's label color for buttons at rest (YARG's HelpBarButton "cool grey").</summary>
+        private static readonly Color HintColor = new Color(123 / 255f, 127 / 255f, 154 / 255f, 1f);
+        private const float GlyphHeight = 30, HintFontSize = 20, HoldFontSize = 14;
 
         /// <summary>
         /// Yellow, Blue, Orange: the buttons that pick a column (or a character in a group). Read from YARG's help bar
@@ -54,7 +54,7 @@ namespace YargOnscreenKeyboard.UI
 
         /// <summary>Height of the fret-color stripe at the foot of each bottom-row cell.</summary>
         private const float StripeHeight = 6;
-        private static readonly Color ShiftOnColor = new Color(0.35f, 0.6f, 1f, 1f);
+        private static readonly Color ShiftOnColor = new Color(0.36f, 0.38f, 0.5f, 1f);
         private const int Rows = KeyboardModel.BottomRow + 1;
 
         private readonly GameObject _root;
@@ -64,7 +64,9 @@ namespace YargOnscreenKeyboard.UI
         private readonly Image[] _markers = new Image[Rows];
         private readonly Image[,] _cells = new Image[Rows, 3];
         private readonly TextMeshProUGUI[,] _labels = new TextMeshProUGUI[Rows, 3];
-        private readonly TextMeshProUGUI _hint;
+        private readonly Image[,] _fades = new Image[Rows, 3];
+        private readonly Transform _hintRow;
+        private (KeyboardView, HintKind, bool)? _hintShown;
         private readonly Image[] _headerFrets = new Image[3];
         private readonly Image[] _stripes = new Image[3];
         private TMP_FontAsset _font;
@@ -118,29 +120,34 @@ namespace YargOnscreenKeyboard.UI
                 {
                     _cells[r, c] = NewImage("Cell", _rows[r].transform, CellColor);
                     Widen(_cells[r, c].gameObject);
+                    _fades[r, c] = NewImage("Fade", _cells[r, c].transform, Color.white);
+                    Stretch(_fades[r, c].transform);
+                    _fades[r, c].gameObject.SetActive(false);
                     _labels[r, c] = NewLabel(_cells[r, c].transform, bottom ? 32 : 44, TextAlignmentOptions.Center);
                     if (bottom) _stripes[c] = AddStripe(_cells[r, c].transform, DefaultFretColors[c]);
                 }
             }
 
-            _hint = NewLabel(NewRow("Hint", panel.transform, 56, 0).transform, 22, TextAlignmentOptions.Center);
-            _hint.color = HintColor;
-            Widen(_hint.gameObject);
+            var hintRow = NewRow("Hints", panel.transform, 56, 32);
+            hintRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            hintRow.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+            _hintRow = hintRow.transform;
 
             _root.SetActive(false);
         }
 
-        public void Show(KeyboardModel model, InputStyle style)
+        public void Show(KeyboardModel model, HintKind hints)
         {
             if (_font == null) UseYargFont();
             UseYargColors();
+            _hintShown = null; // the glyphs may have loaded since last time
             _root.SetActive(true);
-            Render(model, style);
+            Render(model, hints);
         }
 
         public void Hide() => _root.SetActive(false);
 
-        public void Render(KeyboardModel model, InputStyle style)
+        public void Render(KeyboardModel model, HintKind hints)
         {
             _text.text = model.Text + "_";
             // The color header sits over the cells, which line up with Yellow / Blue / Orange in every view.
@@ -164,13 +171,24 @@ namespace YargOnscreenKeyboard.UI
                     _labels[r, c].textWrappingMode = model.View == KeyboardView.Root ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
 
                     bool cellSelected = rowSelected && c == model.Column;
-                    _cells[r, c].color = cellSelected ? SelectedColor : rowSelected ? RowColor : CellColor;
-                    _labels[r, c].color = cellSelected ? SelectedLabelColor : LabelColor;
+                    Paint(r, c, cellSelected, rowSelected ? RowColor : CellColor);
                     _labels[r, c].text = CellText(model, r, c);
                 }
             }
 
-            _hint.text = Hint(model.View, style);
+            ShowHints(model.View, hints);
+        }
+
+        /// <summary>A cell at rest is a flat color; the highlighted one is the song list's selected-row look.</summary>
+        private void Paint(int r, int c, bool selected, Color rest)
+        {
+            var cell = _cells[r, c];
+            cell.sprite = selected ? YargLook.Selected : null;
+            cell.color = selected ? Color.white : rest;
+            var fade = _fades[r, c];
+            if (selected) fade.sprite = YargLook.Fade;
+            fade.gameObject.SetActive(selected);
+            _labels[r, c].color = selected ? SelectedLabelColor : LabelColor;
         }
 
         /// <summary>SPACE / DELETE / SHIFT, always shown, under the Yellow / Blue / Orange columns.</summary>
@@ -183,8 +201,7 @@ namespace YargOnscreenKeyboard.UI
             {
                 bool cellSelected = rowSelected && c == model.Column;
                 bool shiftOn = c == (int) BottomKey.Shift && model.ShiftArmed;
-                _cells[r, c].color = cellSelected ? SelectedColor : shiftOn ? ShiftOnColor : rowSelected ? RowColor : CellColor;
-                _labels[r, c].color = cellSelected ? SelectedLabelColor : LabelColor;
+                Paint(r, c, cellSelected, shiftOn ? ShiftOnColor : rowSelected ? RowColor : CellColor);
                 _labels[r, c].text = (BottomKey) c switch
                 {
                     BottomKey.Space => "space",
@@ -194,24 +211,72 @@ namespace YargOnscreenKeyboard.UI
             }
         }
 
-        private static string Hint(KeyboardView view, InputStyle style)
+        /// <summary>
+        /// The hint line, like YARG's help bar: each instruction is YARG's glyphs for its buttons (colored like the help
+        /// bar's) and a label in capitals. A glyph YARG doesn't have becomes the button's name. Rebuilt only when it changes.
+        /// </summary>
+        private void ShowHints(KeyboardView view, HintKind kind)
         {
-            if (style == InputStyle.Drums)
+            var key = (view, kind, YargLook.ReadGlyphs);
+            if (_hintShown == key) return;
+            _hintShown = key;
+
+            for (int i = _hintRow.childCount - 1; i >= 0; i--)
             {
-                return view switch
-                {
-                    KeyboardView.Root => "Kick: move     Green: choose     Blue pad: space / delete / shift     Red: close (keeps the text)",
-                    KeyboardView.Grid => "Yellow / Blue pad: row     Kick: column     Green: open     Red: back",
-                    _ => "Kick: next letter     Green: type     Blue pad: space / delete / shift     Red: back",
-                };
+                var old = _hintRow.GetChild(i).gameObject;
+                old.SetActive(false); // Destroy waits for the end of the frame; this keeps it out of the layout now
+                Object.Destroy(old);
             }
-            return view switch
+
+            foreach (var hint in Hints.For(view, kind))
             {
-                KeyboardView.Root => "Yellow / Blue / Orange: open     Down: space / delete / shift     Red: close (keeps the text)",
-                KeyboardView.Grid => "Up / Down: row     Yellow / Blue / Orange, or Left / Right + Green: open     Red: back",
-                _ => "Yellow / Blue / Orange, or Left / Right + Green: type (hold for a capital)     Down: space / delete / shift     Red: back",
-            };
+                var item = NewRow("Hint", _hintRow, GlyphHeight, 8);
+                item.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+                item.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+                var missing = new System.Collections.Generic.List<string>();
+                foreach (var button in hint.Buttons)
+                {
+                    var sprite = YargLook.Glyph(button, out var color);
+                    if (sprite == null) { missing.Add(ButtonName(button)); continue; }
+                    var glyph = NewImage("Glyph", item.transform, color);
+                    glyph.sprite = sprite;
+                    glyph.preserveAspect = true;
+                    var layout = glyph.gameObject.AddComponent<LayoutElement>();
+                    layout.preferredHeight = layout.minHeight = GlyphHeight;
+                    float aspect = sprite.rect.height > 0 ? sprite.rect.width / sprite.rect.height : 1f;
+                    layout.preferredWidth = layout.minWidth = GlyphHeight * aspect;
+                }
+
+                // The label, and under it what holding does, like the help bar's "SORT BY..." / "(HOLD) FILTERS".
+                var words = new GameObject("Words", typeof(RectTransform));
+                words.transform.SetParent(item.transform, false);
+                var stack = words.AddComponent<VerticalLayoutGroup>();
+                stack.childAlignment = TextAnchor.MiddleLeft;
+                stack.childControlWidth = stack.childControlHeight = true;
+                stack.childForceExpandWidth = stack.childForceExpandHeight = false;
+                stack.spacing = -2;
+
+                string text = (missing.Count > 0 ? string.Join(" / ", missing) + ": " : "") + hint.Label;
+                HintLabel(words.transform, text, HintFontSize);
+                if (hint.Hold != null) HintLabel(words.transform, "(Hold) " + hint.Hold, HoldFontSize);
+            }
         }
+
+        private void HintLabel(Transform parent, string text, float size)
+        {
+            var label = NewLabel(parent, size, TextAlignmentOptions.MidlineLeft);
+            label.text = text.ToUpperInvariant();
+            label.color = HintColor;
+            label.overflowMode = TextOverflowModes.Overflow;
+            if (_font != null) label.font = _font;
+        }
+
+        private static string ButtonName(KeyInput button) => button switch
+        {
+            KeyInput.Up or KeyInput.Down => "Up / Down",
+            KeyInput.Left or KeyInput.Right => "D-pad",
+            _ => button.ToString(),
+        };
 
         private static string CellText(KeyboardModel model, int row, int column)
         {
@@ -308,6 +373,14 @@ namespace YargOnscreenKeyboard.UI
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = new Vector2(0f, StripeHeight);
             return stripe;
+        }
+
+        private static void Stretch(Transform child)
+        {
+            var rect = (RectTransform) child;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
 
         private static GameObject NewRow(string name, Transform parent, float height, float spacing)

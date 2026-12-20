@@ -84,8 +84,14 @@ namespace YargOnscreenKeyboard
         private KeyboardOverlay _overlay;
         private Keyboard _textInputSource;
 
-        /// <summary>The style of whoever pressed last; the overlay's hints follow it.</summary>
-        private InputStyle _style = InputStyle.Strum;
+        /// <summary>The hints for whoever drives the keyboard: who opened it, then whoever it belongs to pressing.</summary>
+        private HintKind _hints = HintKind.Guitar;
+
+        /// <summary>The hints for the player holding the open button.</summary>
+        private HintKind _holdHints = HintKind.Guitar;
+
+        /// <summary>Whether gamepads can be told from guitars in this YARG build (the startup hook check).</summary>
+        private bool _knowGamepads;
 
         /// <summary>
         /// The player the keyboard belongs to while it's open: who held the button to open it, or, if it opened on
@@ -144,7 +150,11 @@ namespace YargOnscreenKeyboard
                     _openedThisHold = true;
                     var field = FindTargetField(out string why);
                     if (field != null && YargBridge.MenuInputBlocked()) Log.LogInfo($"Held {OpenHoldButton.Value}, but YARG isn't taking menu input right now.");
-                    else if (field != null) TryOpen(field, $"{OpenHoldButton.Value} held", _holdPlayer);
+                    else if (field != null)
+                    {
+                        _hints = _holdHints;
+                        TryOpen(field, $"{OpenHoldButton.Value} held", _holdPlayer);
+                    }
                     else Log.LogInfo($"Held {OpenHoldButton.Value}, but {why}.");
                 }
             }
@@ -192,10 +202,37 @@ namespace YargOnscreenKeyboard
             KeyboardOverlay.ReadYargColors = hooks.IsFeatureAvailable(HookTargets.Colors);
             if (!KeyboardOverlay.ReadYargColors)
                 Log.LogWarning("Can't read YARG's button colors in this build; the keyboard uses its own copy of them.");
+            YargLook.ReadGlyphs = hooks.IsFeatureAvailable(HookTargets.Glyphs);
+            if (!YargLook.ReadGlyphs)
+                Log.LogWarning("Can't read YARG's button glyphs in this build; the hints name the buttons instead.");
+            _knowGamepads = hooks.IsFeatureAvailable(HookTargets.Gamepad);
+            if (!_knowGamepads)
+                Log.LogWarning("Can't tell gamepads from guitars in this build; gamepads get the guitar hints.");
 
             string found = hooks.Missing.Count == 0 ? $"all {hooks.Checked}" : $"{hooks.Checked - hooks.Missing.Count} of {hooks.Checked}";
             Log.LogInfo($"Hook check: {found} YARG targets found. To type: {(ways.Length > 0 ? ways : "both ways to open are turned off in the config")}.");
             return true;
+        }
+
+        /// <summary>
+        /// Which hints suit a player: drums by their style; a gamepad by YARG's own device families; the computer
+        /// keyboard (no player) moves with the arrows, so it gets the gamepad's.
+        /// </summary>
+        private HintKind HintsFor(InputStyle? style, object player)
+        {
+            if (style == InputStyle.Drums) return HintKind.Drums;
+            if (player == null) return HintKind.Gamepad;
+            if (!_knowGamepads) return HintKind.Guitar;
+            try
+            {
+                return YargBridge.PlaysWithGamepad(player) ? HintKind.Gamepad : HintKind.Guitar;
+            }
+            catch (Exception e)
+            {
+                _knowGamepads = false;
+                Log.LogWarning($"Couldn't tell a gamepad from a guitar; gamepads get the guitar hints: {e.Message}");
+                return HintKind.Guitar;
+            }
         }
 
         private static InputStyle? Effective(InputStyle? detected)
@@ -247,6 +284,7 @@ namespace YargOnscreenKeyboard
                 if (_holdHeld) return;
                 _holdHeld = true;
                 _holdPlayer = player;
+                _holdHints = HintsFor(style, player);
                 // Inside the keyboard the button has its own job; holding it there must not reopen it after closing.
                 _openedThisHold = _model != null;
                 _holdDownAt = Time.unscaledTime;
@@ -291,7 +329,7 @@ namespace YargOnscreenKeyboard
             if (_textInputSource != null) _textInputSource.onTextInput += OnComputerKeyboardText;
 
             _overlay ??= new KeyboardOverlay();
-            _overlay.Show(_model, _style);
+            _overlay.Show(_model, _hints);
             Log.LogInfo($"Keyboard opened for \"{field.name}\" ({how}).");
         }
 
@@ -306,8 +344,14 @@ namespace YargOnscreenKeyboard
             }
             if (input == null) return true; // e.g. Search: swallowed so the menu underneath stays put
 
-            var style = Effective(detected) ?? InputStyle.Strum;
-            _style = style;
+            var effective = Effective(detected);
+            var style = effective ?? InputStyle.Strum;
+            var hints = HintsFor(effective, player);
+            if (hints != _hints)
+            {
+                _hints = hints;
+                _overlay.Render(_model, _hints);
+            }
 
             if (_pending != null || _redDown) return true; // a press is still down: ignore the rest until it's decided
 
@@ -401,7 +445,7 @@ namespace YargOnscreenKeyboard
                     break;
                 default:
                     WriteText();
-                    _overlay.Render(_model, _style);
+                    _overlay.Render(_model, _hints);
                     break;
             }
         }
