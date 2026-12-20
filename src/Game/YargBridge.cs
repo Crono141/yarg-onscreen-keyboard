@@ -9,6 +9,7 @@ using UnityEngine;
 using YARG.Core;
 using YARG.Core.Input;
 using YARG.Input;
+using YARG.Menu.Data;
 using YARG.Menu.MusicLibrary;
 using YARG.Menu.Navigation;
 using YARG.Player;
@@ -23,11 +24,14 @@ namespace YargOnscreenKeyboard.Game
     /// </summary>
     internal static class YargBridge
     {
-        /// <summary>A menu button went down or up. <paramref name="style"/> is null for the computer keyboard.</summary>
-        public delegate void MenuButtonHandler(KeyInput? input, bool pressed, InputStyle? style);
+        /// <summary>
+        /// A menu button went down or up. <paramref name="style"/> and <paramref name="player"/> are null for the
+        /// computer keyboard; <paramref name="player"/> is otherwise the YARG player who pressed, compared by identity only.
+        /// </summary>
+        public delegate void MenuButtonHandler(KeyInput? input, bool pressed, InputStyle? style, object player);
 
-        /// <summary>Returns true to consume the press. <paramref name="style"/> is null for the computer keyboard.</summary>
-        public delegate bool PressHandler(KeyInput? input, InputStyle? style);
+        /// <summary>Returns true to consume the press. <paramref name="style"/> and <paramref name="player"/> are null for the computer keyboard.</summary>
+        public delegate bool PressHandler(KeyInput? input, InputStyle? style, object player);
 
         private static MenuButtonHandler _buttonHandler;
         private static Func<NavigationContext, bool> _interceptor;
@@ -104,7 +108,7 @@ namespace YargOnscreenKeyboard.Game
                     _ => action,
                 };
             }
-            _buttonHandler?.Invoke(ToKeyInput(action), input.Button, player != null ? StyleOf(player) : null);
+            _buttonHandler?.Invoke(ToKeyInput(action), input.Button, player != null ? StyleOf(player) : null, player);
         }
 
         /// <summary>
@@ -127,7 +131,7 @@ namespace YargOnscreenKeyboard.Game
             if (Navigator.Instance == null) return false;
             _pressHandler = handler;
             _interceptor ??= ctx => _pressHandler != null &&
-                                    _pressHandler(ToKeyInput(ctx.Action), ctx.Player != null ? StyleOf(ctx.Player) : null);
+                                    _pressHandler(ToKeyInput(ctx.Action), ctx.Player != null ? StyleOf(ctx.Player) : null, ctx.Player);
             Navigator.Instance.AddInputInterceptor(_interceptor);
             return true;
         }
@@ -138,6 +142,26 @@ namespace YargOnscreenKeyboard.Game
             _pressHandler = null;
             if (Navigator.Instance != null && _interceptor != null)
                 Navigator.Instance.RemoveInputInterceptor(_interceptor);
+        }
+
+        /// <summary>
+        /// The colors of YARG's own Yellow / Blue / Orange button icons, as its help bar at the bottom of the screen draws
+        /// them (<c>MenuData.NavigationIcons</c>). YARG gives each menu button one color for every instrument. Null if
+        /// YARG's menu data isn't loaded yet.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static Color[] HelpBarColors()
+        {
+            NavigationIcons icons;
+            try { icons = MenuData.NavigationIcons; }
+            catch (NullReferenceException) { return null; } // MenuData's singleton isn't up yet
+            if (icons == null) return null;
+            return new[]
+            {
+                icons.GetColor(MenuAction.Yellow),
+                icons.GetColor(MenuAction.Blue),
+                icons.GetColor(MenuAction.Orange),
+            };
         }
 
         /// <summary>The music library's search box, if the library is on screen.</summary>

@@ -21,19 +21,30 @@ namespace YargOnscreenKeyboard.UI
         private static readonly Color TextBoxColor = new Color(0.11f, 0.12f, 0.16f, 1f);
         private static readonly Color CellColor = new Color(0.16f, 0.17f, 0.22f, 1f);
         private static readonly Color RowColor = new Color(0.25f, 0.27f, 0.36f, 1f);
-        private static readonly Color SelectedColor = new Color(1f, 0.83f, 0.23f, 1f);
+        /// <summary>
+        /// The highlighted cell: near white, so it isn't mistaken for a button color (it was yellow until 0.10.0, which
+        /// looked like the Yellow column wherever the highlight was).
+        /// </summary>
+        private static readonly Color SelectedColor = new Color(0.93f, 0.94f, 0.97f, 1f);
         private static readonly Color MarkerColor = new Color(0.3f, 0.3f, 0.36f, 1f);
         private static readonly Color LabelColor = new Color(0.94f, 0.94f, 0.96f, 1f);
         private static readonly Color SelectedLabelColor = new Color(0.08f, 0.08f, 0.1f, 1f);
         private static readonly Color HintColor = new Color(0.62f, 0.66f, 0.74f, 1f);
 
-        /// <summary>Yellow, Blue, Orange: the fret colors that pick a column (or a character in a group).</summary>
-        private static readonly Color[] FretColors =
+        /// <summary>
+        /// Yellow, Blue, Orange: the buttons that pick a column (or a character in a group). Read from YARG's help bar
+        /// each time the keyboard opens (<see cref="YargBridge.HelpBarColors"/>); these are YARG's values as of nightly
+        /// b4513 (Assets/Art/Menu/Data/NavigationIcons.asset), used when they can't be read.
+        /// </summary>
+        private static readonly Color[] DefaultFretColors =
         {
-            new Color(1f, 0.86f, 0.1f, 1f),
-            new Color(0.18f, 0.45f, 1f, 1f),
-            new Color(1f, 0.5f, 0.05f, 1f),
+            new Color(0.9882353f, 0.8352941f, 0.28235295f, 1f),
+            new Color(0.07058824f, 0.44313726f, 1f, 1f),
+            new Color(1f, 0.5176471f, 0.07450981f, 1f),
         };
+
+        /// <summary>Set by the controller: whether YARG's help bar colors can be read in this build.</summary>
+        internal static bool ReadYargColors;
 
         /// <summary>
         /// The first screen's cells: what each opens, shown by example rather than named (Crono141, 2026-12-20:
@@ -54,6 +65,8 @@ namespace YargOnscreenKeyboard.UI
         private readonly Image[,] _cells = new Image[Rows, 3];
         private readonly TextMeshProUGUI[,] _labels = new TextMeshProUGUI[Rows, 3];
         private readonly TextMeshProUGUI _hint;
+        private readonly Image[] _headerFrets = new Image[3];
+        private readonly Image[] _stripes = new Image[3];
         private TMP_FontAsset _font;
 
         public KeyboardOverlay()
@@ -90,8 +103,11 @@ namespace YargOnscreenKeyboard.UI
 
             _header = NewRow("Columns", panel.transform, 12, 10);
             NewMarker(_header.transform).color = Color.clear;
-            foreach (var color in FretColors)
-                Widen(NewImage("Fret", _header.transform, color).gameObject);
+            for (int c = 0; c < 3; c++)
+            {
+                _headerFrets[c] = NewImage("Fret", _header.transform, DefaultFretColors[c]);
+                Widen(_headerFrets[c].gameObject);
+            }
 
             for (int r = 0; r < Rows; r++)
             {
@@ -103,7 +119,7 @@ namespace YargOnscreenKeyboard.UI
                     _cells[r, c] = NewImage("Cell", _rows[r].transform, CellColor);
                     Widen(_cells[r, c].gameObject);
                     _labels[r, c] = NewLabel(_cells[r, c].transform, bottom ? 32 : 44, TextAlignmentOptions.Center);
-                    if (bottom) AddStripe(_cells[r, c].transform, FretColors[c]);
+                    if (bottom) _stripes[c] = AddStripe(_cells[r, c].transform, DefaultFretColors[c]);
                 }
             }
 
@@ -117,6 +133,7 @@ namespace YargOnscreenKeyboard.UI
         public void Show(KeyboardModel model, InputStyle style)
         {
             if (_font == null) UseYargFont();
+            UseYargColors();
             _root.SetActive(true);
             Render(model, style);
         }
@@ -215,6 +232,29 @@ namespace YargOnscreenKeyboard.UI
         /// </summary>
         private static string Display(char c) => c == ' ' ? "space" : c.ToString();
 
+        /// <summary>Colors the Yellow / Blue / Orange header and stripes like YARG's help bar buttons.</summary>
+        private void UseYargColors()
+        {
+            Color[] colors = null;
+            if (ReadYargColors)
+            {
+                try { colors = YargBridge.HelpBarColors(); }
+                catch (System.Exception e)
+                {
+                    ReadYargColors = false;
+                    KeyboardController.Log.LogWarning($"Couldn't read YARG's button colors; using the keyboard's own: {e.Message}");
+                }
+            }
+            colors ??= DefaultFretColors;
+            for (int c = 0; c < 3; c++)
+            {
+                var color = colors[c];
+                color.a = 1f;
+                _headerFrets[c].color = color;
+                _stripes[c].color = color;
+            }
+        }
+
         /// <summary>Takes the font of a text YARG is showing, so the keyboard looks like part of the game.</summary>
         private void UseYargFont()
         {
@@ -258,7 +298,7 @@ namespace YargOnscreenKeyboard.UI
         }
 
         /// <summary>A thin bar of a fret color along the foot of a cell: which colored button picks it.</summary>
-        private static void AddStripe(Transform cell, Color color)
+        private static Image AddStripe(Transform cell, Color color)
         {
             var stripe = NewImage("Stripe", cell, color);
             var rect = (RectTransform) stripe.transform;
@@ -267,6 +307,7 @@ namespace YargOnscreenKeyboard.UI
             rect.pivot = new Vector2(0.5f, 0f);
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = new Vector2(0f, StripeHeight);
+            return stripe;
         }
 
         private static GameObject NewRow(string name, Transform parent, float height, float spacing)

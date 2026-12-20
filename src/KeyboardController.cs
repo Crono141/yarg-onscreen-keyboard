@@ -39,6 +39,7 @@ namespace YargOnscreenKeyboard
         internal static ConfigEntry<float> CapitalHoldSeconds;
         internal static ConfigEntry<bool> AutoCapitalize;
         internal static ConfigEntry<float> DeleteHoldSeconds;
+        internal static ConfigEntry<bool> OwnerOnly;
 
         /// <summary>After the first delete of a held Red, further deletes come this often.</summary>
         private const float DeleteRepeatSeconds = 0.12f;
@@ -86,6 +87,17 @@ namespace YargOnscreenKeyboard
         /// <summary>The style of whoever pressed last; the overlay's hints follow it.</summary>
         private InputStyle _style = InputStyle.Strum;
 
+        /// <summary>
+        /// The player the keyboard belongs to while it's open: who held the button to open it, or, if it opened on
+        /// focus (a mouse click, a dialog), the first player to press a button on it. Null until then. Other players'
+        /// presses are swallowed (they don't reach the menus underneath either). The computer keyboard always gets
+        /// through: it belongs to whoever sits at the computer.
+        /// </summary>
+        private object _owner;
+
+        /// <summary>The player holding the open button right now.</summary>
+        private object _holdPlayer;
+
         private void Update()
         {
             if (!_checked)
@@ -123,7 +135,7 @@ namespace YargOnscreenKeyboard
                         _leftAt = Time.unscaledTime;
                     }
                     else
-                        TryOpen(focused, "text field focused");
+                        TryOpen(focused, "text field focused", null);
                     return;
                 }
 
@@ -132,7 +144,7 @@ namespace YargOnscreenKeyboard
                     _openedThisHold = true;
                     var field = FindTargetField(out string why);
                     if (field != null && YargBridge.MenuInputBlocked()) Log.LogInfo($"Held {OpenHoldButton.Value}, but YARG isn't taking menu input right now.");
-                    else if (field != null) TryOpen(field, $"{OpenHoldButton.Value} held");
+                    else if (field != null) TryOpen(field, $"{OpenHoldButton.Value} held", _holdPlayer);
                     else Log.LogInfo($"Held {OpenHoldButton.Value}, but {why}.");
                 }
             }
@@ -177,7 +189,12 @@ namespace YargOnscreenKeyboard
             string ways = (OpenOnFocus.Value ? "click a text field" : "") +
                           (OpenOnFocus.Value && OpenHoldButton.Value != HoldButton.None ? ", or " : "") +
                           (OpenHoldButton.Value != HoldButton.None ? $"hold {OpenHoldButton.Value} on a screen with one" : "");
-            Log.LogInfo($"Hook check: all {hooks.Checked} YARG targets found. To type: {(ways.Length > 0 ? ways : "both ways to open are turned off in the config")}.");
+            KeyboardOverlay.ReadYargColors = hooks.IsFeatureAvailable(HookTargets.Colors);
+            if (!KeyboardOverlay.ReadYargColors)
+                Log.LogWarning("Can't read YARG's button colors in this build; the keyboard uses its own copy of them.");
+
+            string found = hooks.Missing.Count == 0 ? $"all {hooks.Checked}" : $"{hooks.Checked - hooks.Missing.Count} of {hooks.Checked}";
+            Log.LogInfo($"Hook check: {found} YARG targets found. To type: {(ways.Length > 0 ? ways : "both ways to open are turned off in the config")}.");
             return true;
         }
 
@@ -193,12 +210,12 @@ namespace YargOnscreenKeyboard
         }
 
         /// <summary>Raw menu input, presses and releases, from every device. Runs inside YARG's input processing, so it never throws.</summary>
-        private void OnMenuButton(KeyInput? input, bool pressed, InputStyle? detected)
+        private void OnMenuButton(KeyInput? input, bool pressed, InputStyle? detected, object player)
         {
             if (!_enabled) return;
             try
             {
-                HandleMenuButton(input, pressed, detected);
+                HandleMenuButton(input, pressed, detected, player);
             }
             catch (Exception e)
             {
@@ -206,11 +223,13 @@ namespace YargOnscreenKeyboard
             }
         }
 
-        private void HandleMenuButton(KeyInput? input, bool pressed, InputStyle? detected)
+        private void HandleMenuButton(KeyInput? input, bool pressed, InputStyle? detected, object player)
         {
-            if (!pressed && _pending != null && input == _pending.Input)
+            // Another player letting go of the same button must not finish the owner's press.
+            bool fromOwner = !OwnerOnly.Value || player == null || _owner == null || ReferenceEquals(player, _owner);
+            if (!pressed && fromOwner && _pending != null && input == _pending.Input)
                 ResolvePending(shifted: false); // released early: lowercase
-            if (!pressed && _redDown && input == KeyInput.Red)
+            if (!pressed && fromOwner && _redDown && input == KeyInput.Red)
                 ReleaseRed();
 
             var style = Effective(detected);
@@ -227,13 +246,15 @@ namespace YargOnscreenKeyboard
             {
                 if (_holdHeld) return;
                 _holdHeld = true;
+                _holdPlayer = player;
                 // Inside the keyboard the button has its own job; holding it there must not reopen it after closing.
                 _openedThisHold = _model != null;
                 _holdDownAt = Time.unscaledTime;
             }
-            else
+            else if (player == null || _holdPlayer == null || ReferenceEquals(player, _holdPlayer))
             {
                 _holdHeld = false;
+                _holdPlayer = null;
             }
         }
 
@@ -247,9 +268,10 @@ namespace YargOnscreenKeyboard
             _ => null,
         };
 
-        private void TryOpen(TMP_InputField field, string how)
+        private void TryOpen(TMP_InputField field, string how, object owner)
         {
             _field = field;
+            _owner = owner;
             _model = new KeyboardModel(field.text ?? "", field.characterLimit, AutoCapitalize.Value ? CaseMode.Words : CaseMode.Lower);
             _pending = null;
             _redDown = false;
@@ -274,9 +296,14 @@ namespace YargOnscreenKeyboard
         }
 
         /// <summary>Every menu press while the keyboard is open. Returns true to keep YARG's menus from seeing it.</summary>
-        private bool OnPress(KeyInput? input, InputStyle? detected)
+        private bool OnPress(KeyInput? input, InputStyle? detected, object player)
         {
             if (_model == null) return false;
+            if (player != null && OwnerOnly.Value)
+            {
+                if (_owner == null) _owner = player; // opened on focus: the first player to press takes it
+                else if (!ReferenceEquals(player, _owner)) return true; // someone else's: swallowed
+            }
             if (input == null) return true; // e.g. Search: swallowed so the menu underneath stays put
 
             var style = Effective(detected) ?? InputStyle.Strum;
@@ -447,6 +474,7 @@ namespace YargOnscreenKeyboard
             _redDown = false;
             _model = null;
             _field = null;
+            _owner = null;
             Log.LogInfo($"Keyboard closed ({reason}).");
         }
 

@@ -33,12 +33,15 @@ namespace YargOnscreenKeyboard.Model
             { "stu", "vwx", "yz " },
         });
 
-        /// <summary>Digits first, then the symbols that turn up in song titles, artists and charter names.</summary>
+        /// <summary>
+        /// Digits first, then the symbols that turn up in song titles, artists and charter names. No space: the bottom
+        /// row's SPACE is always there (it was in the last cell until 0.10.0, which looked like a symbol).
+        /// </summary>
         public static readonly KeyboardGrid Symbols = new KeyboardGrid("Numbers & Symbols", new[,]
         {
             { "123", "456", "789" },
             { "0.,", "'-&", "!?:" },
-            { "()/", "+#@", " _$" },
+            { "()/", "+#@", "_$*" },
         });
 
         /// <summary>

@@ -224,8 +224,9 @@ namespace YargOnscreenKeyboard.Tests
             Press(model, Orange);           // symbols grid
             Press(model, Up, Yellow, Yellow);    // 1
             Press(model, Blue, Orange);          // &
-            Press(model, Down, Orange, Yellow);  // space
-            Assert.Equal("1& ", model.Text);
+            Press(model, Down, Orange, Yellow);  // _
+            Press(model, Down, Orange, Orange);  // *
+            Assert.Equal("1&_*", model.Text);
         }
 
         [Fact]
@@ -256,6 +257,11 @@ namespace YargOnscreenKeyboard.Tests
 
             var letters = string.Concat(Enumerable.Range(0, 9).Select(i => KeyboardLayout.Letters.Cell(i / 3, i % 3)));
             Assert.Equal("abcdefghijklmnopqrstuvwxyz ", letters);
+
+            // Space is on the bottom row in every view; the symbols grid doesn't repeat it.
+            for (int r = 0; r < 3; r++)
+                for (int c = 0; c < 3; c++)
+                    Assert.DoesNotContain(' ', KeyboardLayout.Symbols.Cell(r, c));
         }
     }
 }

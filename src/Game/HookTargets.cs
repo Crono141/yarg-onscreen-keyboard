@@ -34,6 +34,9 @@ namespace YargOnscreenKeyboard.Game
     {
         public const string Keyboard = "Keyboard";
 
+        /// <summary>Matching the help bar's button colors. Without it the keyboard keeps its own copy of those colors.</summary>
+        public const string Colors = "Colors";
+
         private const string Nav = "YARG.Menu.Navigation.";
 
         public static readonly IReadOnlyList<HookTarget> All = new[]
@@ -54,6 +57,9 @@ namespace YargOnscreenKeyboard.Game
             new HookTarget(Keyboard, Nav + "NavigationInputBlockState", "IsBlocked", MemberKind.Property),
             // Finding the music library's search box when it isn't focused.
             new HookTarget(Keyboard, "YARG.Menu.MusicLibrary.SongSearchingField", "_searchField", MemberKind.Field),
+            // The help bar's button colors, so the keyboard's Yellow / Blue / Orange are YARG's own.
+            new HookTarget(Colors, "YARG.Menu.Data.MenuData", "NavigationIcons", MemberKind.Property),
+            new HookTarget(Colors, "YARG.Menu.Data.NavigationIcons", "GetColor", MemberKind.Method),
         };
     }
 }

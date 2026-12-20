@@ -39,6 +39,11 @@ namespace YargOnscreenKeyboard
                 "Red goes back, when it's released. Select and DELETE on the bottom row also delete. Not on drums, " +
                 "where Red acts at once.");
 
+            KeyboardController.OwnerOnly = Config.Bind("Input", "OnlyWhoOpenedIt", true,
+                "Only the player who opened the keyboard can use it: who held the open button, or, when it opened on a " +
+                "click, the first player to press a button on it. Other players' buttons do nothing until it closes. " +
+                "The computer keyboard always works. Off: everyone's buttons drive it.");
+
             var host = new GameObject("YargOnscreenKeyboard");
             DontDestroyOnLoad(host);
             host.hideFlags = HideFlags.HideAndDontSave;
