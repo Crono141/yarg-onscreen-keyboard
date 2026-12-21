@@ -342,7 +342,7 @@ namespace YargOnscreenKeyboard
             if (_textInputSource != null) _textInputSource.onTextInput += OnComputerKeyboardText;
 
             _overlay ??= new KeyboardOverlay();
-            _overlay.Show(_model, _hints);
+            _overlay.Show(_model, _hints, field);
             Log.LogInfo($"Keyboard opened for \"{field.name}\" ({how}).");
         }
 

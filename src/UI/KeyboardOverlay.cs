@@ -70,6 +70,9 @@ namespace YargOnscreenKeyboard.UI
         private readonly Image[] _headerFrets = new Image[3];
         private readonly Image[] _stripes = new Image[3];
         private TMP_FontAsset _font;
+        // The look that goes with the font (face, outline, shadow): a font's own default material can have a heavy
+        // outline that YARG never shows (Crono141 saw thick black borders, 2026-12-21).
+        private Material _fontMaterial;
 
         public KeyboardOverlay()
         {
@@ -138,9 +141,10 @@ namespace YargOnscreenKeyboard.UI
             _root.SetActive(false);
         }
 
-        public void Show(KeyboardModel model, HintKind hints)
+        /// <param name="field">The text field being typed into: its text's font and look are the keyboard's.</param>
+        public void Show(KeyboardModel model, HintKind hints, TMP_InputField field = null)
         {
-            if (_font == null) UseYargFont();
+            UseYargFont(field);
             UseYargColors();
             _hintShown = null; // the glyphs may have loaded since last time
             _root.SetActive(true);
@@ -271,6 +275,7 @@ namespace YargOnscreenKeyboard.UI
             label.color = HintColor;
             label.overflowMode = TextOverflowModes.Overflow;
             if (_font != null) label.font = _font;
+            if (_fontMaterial != null) label.fontSharedMaterial = _fontMaterial;
         }
 
         private static string ButtonName(KeyInput button) => button switch
@@ -322,15 +327,29 @@ namespace YargOnscreenKeyboard.UI
             }
         }
 
-        /// <summary>Takes the font of a text YARG is showing, so the keyboard looks like part of the game.</summary>
-        private void UseYargFont()
+        /// <summary>
+        /// Takes the font and its look from the text field being typed into, so the keyboard looks like part of the
+        /// game: each time it opens, since fields differ. Only if the field has no text of its own, from a text YARG is
+        /// showing (whichever Unity lists first, which can change, so then only the first time).
+        /// </summary>
+        private void UseYargFont(TMP_InputField field)
         {
-            var yargText = Object.FindObjectsByType<TextMeshProUGUI>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
-                .FirstOrDefault(t => t.font != null && !t.transform.IsChildOf(_root.transform));
-            _font = yargText != null ? yargText.font : TMP_Settings.defaultFontAsset;
+            TMP_Text source = field != null ? field.textComponent : null;
+            if (source == null || source.font == null) source = field != null ? field.placeholder as TMP_Text : null;
+            if (source == null || source.font == null)
+            {
+                if (_font != null) return;
+                source = Object.FindObjectsByType<TextMeshProUGUI>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+                    .FirstOrDefault(t => t.font != null && !t.transform.IsChildOf(_root.transform));
+            }
+            _font = source != null ? source.font : TMP_Settings.defaultFontAsset;
+            _fontMaterial = source != null ? source.fontSharedMaterial : null;
             if (_font == null) return;
             foreach (var label in _root.GetComponentsInChildren<TextMeshProUGUI>(true))
+            {
                 label.font = _font;
+                if (_fontMaterial != null) label.fontSharedMaterial = _fontMaterial;
+            }
         }
 
         // ------------------------------------------------------------ building blocks
