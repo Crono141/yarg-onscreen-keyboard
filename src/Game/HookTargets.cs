@@ -46,6 +46,9 @@ namespace YargOnscreenKeyboard.Game
         /// <summary>Telling a gamepad from a guitar, for the hints. Without it gamepads get the guitar hints.</summary>
         public const string Gamepad = "Gamepad";
 
+        /// <summary>Leaving the profile screen's name fields alone. Without it the keyboard would cancel a rename there.</summary>
+        public const string ProfileScreen = "ProfileScreen";
+
         private const string Nav = "YARG.Menu.Navigation.";
 
         public static readonly IReadOnlyList<HookTarget> All = new[]
@@ -79,6 +82,8 @@ namespace YargOnscreenKeyboard.Game
             new HookTarget(SearchLook, "YARG.Menu.MusicLibrary.SongSearchingField", "_searchField", MemberKind.Field),
             new HookTarget(SearchLook, "YARG.Menu.MusicLibrary.SongSearchingField", "_focusBorder", MemberKind.Field),
             new HookTarget(SearchLook, "YARG.Menu.MusicLibrary.SongSearchingField", "_focusBackground", MemberKind.Field),
+            // The profile screen, whose name fields the keyboard stays away from (YargBridge.OnProfileScreen).
+            new HookTarget(ProfileScreen, "YARG.Menu.ProfileList.ProfilesMenu", null, MemberKind.Type),
             // Which players use a gamepad, for the hint line.
             new HookTarget(Gamepad, "YARG.Player.YargPlayer", "DeviceInfo", MemberKind.Property),
             new HookTarget(Gamepad, "YARG.Input.PlayerDeviceInfo", "Controllers", MemberKind.Property),

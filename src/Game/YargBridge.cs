@@ -74,6 +74,25 @@ namespace YargOnscreenKeyboard.Game
             return _fileBrowserType != null && field != null && field.GetComponentInParent(_fileBrowserType, true) != null;
         }
 
+        private static Type _profilesMenuType;
+        private static bool _profilesMenuLooked;
+
+        /// <summary>
+        /// Whether a text field is on YARG's profile screen (a profile's or a binding set's name). Those fields end their
+        /// edit when they lose focus (ProfileCenterPane.SetNameEditMode), and the keyboard has to take the focus away to
+        /// get menu input, so opening there cancelled the rename at once (Crono141, 2026-12-21). Looked up by name, like
+        /// the file picker, so a rename in YARG only switches this check off (the hook check logs it).
+        /// </summary>
+        public static bool OnProfileScreen(Component field)
+        {
+            if (!_profilesMenuLooked)
+            {
+                _profilesMenuLooked = true;
+                _profilesMenuType = Type.GetType("YARG.Menu.ProfileList.ProfilesMenu, Assembly-CSharp", false);
+            }
+            return _profilesMenuType != null && field != null && field.GetComponentInParent(_profilesMenuType, true) != null;
+        }
+
         /// <summary>
         /// The game's and YARG.Core's assemblies, loaded now. The CLR loads an assembly only when first used, so on the
         /// first frame YARG.Core may not be loaded yet, and a hook check over the AppDomain alone would miss it.

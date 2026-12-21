@@ -212,6 +212,8 @@ namespace YargOnscreenKeyboard
             YargLook.ReadGlyphs = hooks.IsFeatureAvailable(HookTargets.Glyphs);
             if (!YargLook.ReadGlyphs)
                 Log.LogWarning("Can't read YARG's button glyphs in this build; the hints name the buttons instead.");
+            if (!hooks.IsFeatureAvailable(HookTargets.ProfileScreen))
+                Log.LogWarning("Can't recognise YARG's profile screen in this build; the keyboard may cancel a rename there. Rename with a computer keyboard.");
             _searchLook = hooks.IsFeatureAvailable(HookTargets.SearchLook);
             if (!_searchLook)
                 Log.LogWarning("Can't keep the search box's focused look in this build; the screen undims while typing.");
@@ -610,10 +612,12 @@ namespace YargOnscreenKeyboard
 
         /// <summary>
         /// Text fields that take free text. Number fields are left alone: typing into them skips their checks. So are
-        /// the folder picker's fields: YARG ignores menu input while the picker is open.
+        /// the folder picker's fields (YARG ignores menu input while the picker is open) and the profile screen's name
+        /// fields (they end their edit when the keyboard takes their focus, cancelling the rename).
         /// </summary>
         private static bool IsTypeable(TMP_InputField field) =>
             field != null && field.isActiveAndEnabled && field.interactable && !field.readOnly && !YargBridge.InFilePicker(field) &&
+            !YargBridge.OnProfileScreen(field) &&
             field.contentType is TMP_InputField.ContentType.Standard or TMP_InputField.ContentType.Autocorrected
                 or TMP_InputField.ContentType.Alphanumeric or TMP_InputField.ContentType.Name;
     }
